@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>Neon Minigolf</title>
+<meta name="description" content="Hold minigolf-score mellom venner – i neon." />
+<meta name="theme-color" content="#0a0a14" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Minigolf" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/svg+xml" href="icon.svg" />
+<link rel="apple-touch-icon" href="icon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0a14;
+    --panel: #12122a;
+    --line: #26264d;
+    --text: #e9ecff;
+    --dim: #8a8fb8;
+    --cyan: #19f6ff;
+    --pink: #ff2bd6;
+    --lime: #c6ff1a;
+    --yellow: #ffe81a;
+    --orange: #ff7a1a;
+    --violet: #a24bff;
+    --c: var(--cyan);
+    --display: 'Orbitron', 'Segoe UI', system-ui, sans-serif;
+    --body: 'Rajdhani', 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: var(--body); font-size: 18px; font-weight: 600; }
+  body {
+    background:
+      radial-gradient(900px 500px at 10% -10%, rgba(255,43,214,.18), transparent 60%),
+      radial-gradient(800px 500px at 100% 0%, rgba(25,246,255,.16), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    padding: env(safe-area-inset-top) 0 0;
+    -webkit-user-select: none; user-select: none;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  input, select { font: inherit; color: inherit; -webkit-user-select: text; user-select: text; }
+  #app { max-width: 560px; margin: 0 auto; padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); }
+
+  /* Typografi + glød */
+  h1, h2, .display { font-family: var(--display); letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+  .logo { text-align: center; padding: 14px 0 6px; }
+  .logo h1 { font-size: 34px; font-weight: 900; color: #fff;
+    text-shadow: 0 0 4px #fff, 0 0 12px var(--pink), 0 0 28px var(--pink), 0 0 60px var(--pink); animation: flicker 6s infinite; }
+  .logo p { margin: 6px 0 0; color: var(--cyan); letter-spacing: .3em; font-size: 14px; text-transform: uppercase; text-shadow: 0 0 10px var(--cyan); }
+  @keyframes flicker { 0%,18%,22%,62%,64%,100% { opacity: 1; } 20%,63% { opacity: .75; } }
+
+  .card { background: linear-gradient(180deg, rgba(24,24,54,.9), rgba(14,14,34,.9)); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-top: 16px; box-shadow: 0 0 0 1px rgba(25,246,255,.05), 0 10px 30px rgba(0,0,0,.4); }
+  .card h2 { font-size: 14px; color: var(--cyan); text-shadow: 0 0 10px var(--cyan); margin-bottom: 12px; }
+  .dim { color: var(--dim); }
+
+  /* Knapper */
+  .btn { border: 2px solid var(--c); background: transparent; color: var(--c); border-radius: 14px; padding: 12px 18px;
+    font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: .1em; text-transform: uppercase;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--c) 60%, transparent), inset 0 0 10px color-mix(in srgb, var(--c) 25%, transparent);
+    text-shadow: 0 0 8px var(--c); transition: transform .08s, box-shadow .15s, background .15s; }
+  .btn:active { transform: scale(.96); background: color-mix(in srgb, var(--c) 22%, transparent); }
+  .btn.solid { background: var(--c); color: #0a0a14; text-shadow: none; box-shadow: 0 0 18px var(--c), 0 0 40px color-mix(in srgb, var(--c) 50%, transparent); }
+  .btn.pink { --c: var(--pink); } .btn.lime { --c: var(--lime); } .btn.yellow { --c: var(--yellow); } .btn.orange { --c: var(--orange); }
+  .btn.small { padding: 8px 12px; font-size: 12px; border-radius: 10px; }
+  .btn.block { width: 100%; }
+  .btn:disabled { opacity: .35; box-shadow: none; text-shadow: none; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .grow { flex: 1; min-width: 0; }
+
+  /* Oppsett */
+  .player-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .dot { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 35%, transparent);
+    box-shadow: 0 0 12px var(--c), inset 0 0 8px var(--c); flex: none; padding: 0; }
+  .field { width: 100%; background: rgba(5,5,16,.7); border: 2px solid var(--line); border-radius: 12px; padding: 11px 14px; outline: none; font-weight: 700; }
+  .field:focus { border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 70%, transparent); }
+  .x { background: none; border: 0; color: var(--dim); font-size: 26px; line-height: 1; padding: 4px 8px; }
+  label.lbl { display: block; font-size: 13px; color: var(--dim); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; }
+  .seg { display: flex; gap: 8px; flex-wrap: wrap; }
+  .seg button { flex: 1; min-width: 56px; background: rgba(5,5,16,.7); border: 2px solid var(--line); border-radius: 12px; padding: 10px 6px; font-family: var(--display); font-weight: 700; font-size: 14px; }
+  .seg button.on { border-color: var(--lime); color: var(--lime); text-shadow: 0 0 8px var(--lime); box-shadow: 0 0 12px rgba(198,255,26,.6), inset 0 0 10px rgba(198,255,26,.2); }
+
+  /* Spill */
+  .holebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+  .holebar .mid { text-align: center; }
+  .holebar .num { font-family: var(--display); font-weight: 900; font-size: 44px; line-height: 1; color: #fff;
+    text-shadow: 0 0 4px #fff, 0 0 14px var(--cyan), 0 0 34px var(--cyan); }
+  .holebar .of { color: var(--dim); font-size: 13px; letter-spacing: .25em; text-transform: uppercase; margin-top: 4px; }
+  .arrow { width: 54px; height: 54px; border-radius: 50%; padding: 0; font-size: 22px; }
+  .arrow:disabled { opacity: .25; }
+  .par { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
+  .par b { font-family: var(--display); color: var(--yellow); text-shadow: 0 0 10px var(--yellow); min-width: 78px; text-align: center; }
+  .par button { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--yellow); background: none; color: var(--yellow); font-size: 20px; line-height: 1; padding: 0; box-shadow: 0 0 8px rgba(255,232,26,.5); }
+  .dots { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: block; }
+  .dots i.done { background: var(--lime); box-shadow: 0 0 8px var(--lime); }
+  .dots i.cur { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); transform: scale(1.35); }
+
+  .pcard { display: flex; align-items: center; gap: 12px; padding: 12px; margin-top: 12px; border-radius: 16px; background: rgba(10,10,28,.85);
+    border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 45%, transparent), inset 0 0 18px color-mix(in srgb, var(--c) 12%, transparent); }
+  .pcard.ace { animation: pulse 1s ease-in-out infinite alternate; }
+  @keyframes pulse { from { box-shadow: 0 0 14px var(--c); } to { box-shadow: 0 0 34px var(--c), 0 0 60px var(--c); } }
+  .pname { font-family: var(--display); font-weight: 700; font-size: 16px; letter-spacing: .06em; color: var(--c); text-shadow: 0 0 10px var(--c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .psub { color: var(--dim); font-size: 14px; margin-top: 2px; }
+  .step { display: flex; align-items: center; gap: 8px; flex: none; }
+  .step button { width: 52px; height: 52px; border-radius: 14px; border: 2px solid var(--c); background: transparent; color: var(--c); font-size: 28px; line-height: 1; padding: 0; font-weight: 700;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent); text-shadow: 0 0 8px var(--c); }
+  .step button:active { background: color-mix(in srgb, var(--c) 30%, transparent); transform: scale(.94); }
+  .step .val { width: 54px; text-align: center; font-family: var(--display); font-weight: 900; font-size: 36px; color: #fff; text-shadow: 0 0 4px #fff, 0 0 14px var(--c), 0 0 28px var(--c); }
+  .step .val.empty { color: var(--dim); text-shadow: none; }
+  .tag { display: inline-block; font-size: 12px; font-family: var(--display); letter-spacing: .08em; padding: 1px 8px; border-radius: 99px; margin-left: 6px; border: 1px solid currentColor; }
+  .tag.ace { color: var(--yellow); text-shadow: 0 0 8px var(--yellow); }
+  .tag.under { color: var(--lime); } .tag.over { color: var(--pink); }
+
+  /* Tavle */
+  .tablewrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--line); background: rgba(8,8,22,.8); -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: 16px; }
+  th, td { padding: 9px 10px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-family: var(--display); font-size: 11px; letter-spacing: .1em; color: var(--dim); font-weight: 500; }
+  td:first-child, th:first-child { position: sticky; left: 0; background: #0d0d24; text-align: left; z-index: 1; border-right: 1px solid var(--line); max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+  tr.parrow td { color: var(--yellow); font-size: 14px; }
+  td.cur, th.cur { background: rgba(25,246,255,.09); }
+  td.tot { font-family: var(--display); font-weight: 900; color: #fff; text-shadow: 0 0 10px var(--c); }
+  td.ace { color: var(--yellow); text-shadow: 0 0 8px var(--yellow); font-weight: 700; }
+  td.under { color: var(--lime); } td.over { color: var(--pink); }
+  .nm { color: var(--c); text-shadow: 0 0 8px var(--c); font-family: var(--display); font-weight: 700; font-size: 13px; }
+
+  .rank { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-top: 10px; border-radius: 16px; border: 2px solid color-mix(in srgb, var(--c) 70%, transparent);
+    background: rgba(10,10,28,.85); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 40%, transparent); }
+  .rank .pos { font-family: var(--display); font-weight: 900; font-size: 26px; width: 34px; text-align: center; color: var(--c); text-shadow: 0 0 12px var(--c); }
+  .rank .score { margin-left: auto; text-align: right; }
+  .rank .score b { font-family: var(--display); font-size: 28px; color: #fff; text-shadow: 0 0 4px #fff, 0 0 14px var(--c); display: block; line-height: 1; }
+  .rank.first { border-width: 3px; box-shadow: 0 0 22px var(--c), 0 0 50px color-mix(in srgb, var(--c) 50%, transparent), inset 0 0 20px color-mix(in srgb, var(--c) 18%, transparent); }
+  .winner { text-align: center; margin-top: 18px; }
+  .winner .crown { font-size: 54px; filter: drop-shadow(0 0 14px var(--yellow)); animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-6px); } }
+  .winner h2 { font-size: 26px; font-weight: 900; color: var(--c); text-shadow: 0 0 6px var(--c), 0 0 20px var(--c), 0 0 46px var(--c); margin-top: 4px; }
+  .winner p { margin: 6px 0 0; color: var(--dim); letter-spacing: .15em; text-transform: uppercase; font-size: 14px; }
+
+  .hist { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+  .hist:last-child { border-bottom: 0; }
+  .hist .d { color: var(--dim); font-size: 13px; }
+
+  /* Bunnmeny */
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: rgba(10,10,20,.92); backdrop-filter: blur(10px); border-top: 1px solid var(--line); z-index: 10; }
+  nav.tabs .in { max-width: 560px; margin: 0 auto; display: flex; gap: 10px; }
+  nav.tabs button { flex: 1; padding: 11px 6px; border-radius: 12px; border: 2px solid var(--line); background: transparent; color: var(--dim); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+  nav.tabs button.on { border-color: var(--pink); color: var(--pink); text-shadow: 0 0 10px var(--pink); box-shadow: 0 0 14px rgba(255,43,214,.6), inset 0 0 12px rgba(255,43,214,.2); }
+
+  .toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #000; border: 2px solid var(--lime); color: var(--lime); padding: 10px 18px; border-radius: 99px; font-family: var(--display); font-size: 12px; letter-spacing: .1em; box-shadow: 0 0 20px var(--lime); z-index: 20; animation: fade 2.2s forwards; }
+  @keyframes fade { 0%,80% { opacity: 1; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  @media (max-width: 380px) { .step button { width: 46px; height: 46px; } .step .val { width: 42px; font-size: 30px; } .logo h1 { font-size: 28px; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var KEY = 'neon-minigolf-v1';
+  var COLORS = ['#19f6ff', '#ff2bd6', '#c6ff1a', '#ffe81a', '#ff7a1a', '#a24bff', '#ff3b5c', '#3bff9d'];
+  var MAX_PLAYERS = 8;
+  var MAX_STROKES = 7;
+  var HOLE_OPTIONS = [9, 12, 18];
+
+  /* ---------- State ---------- */
+  function freshSetup() {
+    return { players: [{ name: '', color: 0 }, { name: '', color: 1 }], holes: 18 };
+  }
+  function fresh() {
+    return { phase: 'setup', tab: 'play', setup: freshSetup(), game: null, history: [] };
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return fresh();
+      var s = JSON.parse(raw);
+      if (!s || !s.setup || !Array.isArray(s.history)) return fresh();
+      return s;
+    } catch (e) { return fresh(); }
+  }
+  var S = load();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  /* ---------- Hjelpere ---------- */
+  function esc(t) {
+    return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+  function col(i) { return COLORS[i % COLORS.length]; }
+  function pname(p, i) { return (p.name || '').trim() || 'Spiller ' + (i + 1); }
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function fmtRel(n) { return n === 0 ? 'E' : (n > 0 ? '+' + n : String(n)); }
+  function fmtDate(ts) {
+    var d = new Date(ts);
+    return d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' });
+  }
+  function toast(msg) {
+    var t = document.createElement('div');
+    t.className = 'toast'; t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 2300);
+  }
+  function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+  /* Resultat for en spiller */
+  function totals(game, pi) {
+    var strokes = 0, par = 0, played = 0;
+    game.scores[pi].forEach(function (s, h) {
+      if (s != null) { strokes += s; par += game.pars[h]; played++; }
+    });
+    return { strokes: strokes, rel: strokes - par, played: played };
+  }
+  function ranking(game) {
+    var rows = game.players.map(function (p, i) {
+      var t = totals(game, i);
+      return { i: i, p: p, strokes: t.strokes, rel: t.rel, played: t.played };
+    });
+    rows.sort(function (a, b) { return a.strokes - b.strokes; });
+    var pos = 0, prev = null;
+    rows.forEach(function (r, idx) {
+      if (r.strokes !== prev) { pos = idx + 1; prev = r.strokes; }
+      r.pos = pos;
+    });
+    return rows;
+  }
+
+  /* ---------- Handlinger ---------- */
+  var actions = {
+    addPlayer: function () {
+      var pl = S.setup.players;
+      if (pl.length >= MAX_PLAYERS) return;
+      var used = pl.map(function (p) { return p.color; });
+      var c = 0; while (used.indexOf(c) !== -1) c++;
+      pl.push({ name: '', color: c });
+    },
+    removePlayer: function (i) {
+      if (S.setup.players.length <= 1) return;
+      S.setup.players.splice(i, 1);
+    },
+    cycleColor: function (i) {
+      var p = S.setup.players[i];
+      var used = S.setup.players.map(function (x) { return x.color; });
+      var c = p.color;
+      for (var k = 0; k < COLORS.length; k++) {
+        c = (c + 1) % COLORS.length;
+        if (used.indexOf(c) === -1) break;
+      }
+      p.color = c;
+    },
+    setHoles: function (n) { S.setup.holes = n; },
+    start: function () {
+      var st = S.setup;
+      var players = st.players.map(function (p, i) { return { name: pname(p, i), color: p.color }; });
+      var scores = players.map(function () { return Array.apply(null, Array(st.holes)).map(function () { return null; }); });
+      var pars = Array.apply(null, Array(st.holes)).map(function () { return 3; });
+      S.game = { players: players, holes: st.holes, pars: pars, scores: scores, cur: 0, startedAt: Date.now() };
+      S.phase = 'play'; S.tab = 'play';
+    },
+    nav: function (d) {
+      var g = S.game;
+      g.cur = Math.max(0, Math.min(g.holes - 1, g.cur + d));
+    },
+    goHole: function (h) { S.game.cur = h; S.tab = 'play'; },
+    par: function (d) {
+      var g = S.game;
+      g.pars[g.cur] = Math.max(2, Math.min(6, g.pars[g.cur] + d));
+    },
+    stroke: function (pi, d) {
+      var g = S.game, h = g.cur, v = g.scores[pi][h];
+      if (v == null) { v = d > 0 ? 1 : null; }
+      else {
+        v += d;
+        if (v < 1) v = null;
+        if (v > MAX_STROKES) { v = MAX_STROKES; toast('Maks ' + MAX_STROKES + ' slag'); }
+      }
+      g.scores[pi][h] = v;
+      if (v === 1) buzz(40);
+    },
+    tab: function (t) { S.tab = t; },
+    finish: function () {
+      var g = S.game;
+      var missing = 0;
+      g.scores.forEach(function (row) { row.forEach(function (s) { if (s == null) missing++; }); });
+      if (missing && !confirm(missing + ' hull mangler score. Fullføre likevel?')) return;
+      var rk = ranking(g);
+      S.history.unshift({
+        at: Date.now(), holes: g.holes,
+        players: rk.map(function (r) { return { name: r.p.name, color: r.p.color, strokes: r.strokes, rel: r.rel, pos: r.pos }; })
+      });
+      S.history = S.history.slice(0, 15);
+      S.phase = 'done';
+    },
+    resume: function () { S.phase = 'play'; },
+    again: function () {
+      var g = S.game;
+      S.setup = { players: g.players.map(function (p) { return { name: p.name, color: p.color }; }), holes: g.holes };
+      actions.start();
+    },
+    newGame: function () {
+      if (S.game) {
+        S.setup = { players: S.game.players.map(function (p) { return { name: p.name, color: p.color }; }), holes: S.game.holes };
+      }
+      S.game = null; S.phase = 'setup';
+    },
+    quit: function () {
+      if (!confirm('Avslutte spillet og slette scoren?')) return;
+      S.game = null; S.phase = 'setup';
+    },
+    clearHistory: function () {
+      if (!confirm('Slette all historikk?')) return;
+      S.history = [];
+    }
+  };
+
+  /* ---------- Visning ---------- */
+  var app = document.getElementById('app');
+
+  function logo() {
+    return '<div class="logo"><h1>Neon Minigolf</h1><p>score &middot; venner &middot; glød</p></div>';
+  }
+
+  function viewSetup() {
+    var st = S.setup;
+    var h = logo();
+    h += '<div class="card"><h2>Spillere</h2>';
+    st.players.forEach(function (p, i) {
+      h += '<div class="player-row" style="--c:' + col(p.color) + '">' +
+        '<button class="dot" data-act="cycleColor" data-i="' + i + '" aria-label="Bytt farge"></button>' +
+        '<input class="field grow" data-name="' + i + '" maxlength="14" placeholder="Spiller ' + (i + 1) + '" value="' + esc(p.name) + '" autocomplete="off" />' +
+        (st.players.length > 1 ? '<button class="x" data-act="removePlayer" data-i="' + i + '" aria-label="Fjern">&times;</button>' : '') +
+        '</div>';
+    });
+    if (st.players.length < MAX_PLAYERS) h += '<button class="btn small" data-act="addPlayer">+ Legg til spiller</button>';
+    h += '<p class="dim" style="margin:12px 0 0;font-size:14px">Trykk på fargeprikken for å bytte farge.</p></div>';
+
+    h += '<div class="card"><h2>Antall hull</h2><div class="seg">';
+    HOLE_OPTIONS.forEach(function (n) {
+      h += '<button class="' + (st.holes === n ? 'on' : '') + '" data-act="setHoles" data-n="' + n + '">' + n + '</button>';
+    });
+    h += '</div></div>';
+
+    h += '<div style="margin-top:20px"><button class="btn solid lime block" data-act="start" style="padding:16px;font-size:16px">Start spillet</button></div>';
+
+    if (S.game) {
+      h += '<div style="margin-top:12px"><button class="btn block" data-act="resume">Fortsett forrige spill</button></div>';
+    }
+
+    if (S.history.length) {
+      h += '<div class="card"><h2>Tidligere spill</h2>';
+      S.history.forEach(function (g) {
+        var win = g.players.filter(function (p) { return p.pos === 1; });
+        h += '<div class="hist"><div class="d">' + fmtDate(g.at) + ' &middot; ' + g.holes + ' hull</div>' +
+          g.players.map(function (p) {
+            return '<span style="color:' + col(p.color) + ';text-shadow:0 0 8px ' + col(p.color) + '">' + (p.pos === 1 ? '👑 ' : '') + esc(p.name) + ' ' + p.strokes + '</span>';
+          }).join(' &nbsp;·&nbsp; ') + '</div>';
+        void win;
+      });
+      h += '<div style="margin-top:12px"><button class="btn small pink" data-act="clearHistory">Slett historikk</button></div></div>';
+    }
+    return h;
+  }
+
+  function viewPlay() {
+    var g = S.game, hIdx = g.cur;
+    var h = logo();
+
+    if (S.tab === 'board') return h + viewBoard();
+
+    h += '<div class="holebar">' +
+      '<button class="btn arrow" data-act="nav" data-d="-1"' + (hIdx === 0 ? ' disabled' : '') + ' aria-label="Forrige hull">&#9664;</button>' +
+      '<div class="mid"><div class="num">' + (hIdx + 1) + '</div><div class="of">hull ' + (hIdx + 1) + ' av ' + g.holes + '</div></div>' +
+      '<button class="btn arrow" data-act="nav" data-d="1"' + (hIdx === g.holes - 1 ? ' disabled' : '') + ' aria-label="Neste hull">&#9654;</button>' +
+      '</div>';
+
+    h += '<div class="par"><button data-act="par" data-d="-1" aria-label="Lavere par">&minus;</button><b>PAR ' + g.pars[hIdx] + '</b><button data-act="par" data-d="1" aria-label="Høyere par">+</button></div>';
+
+    h += '<div class="dots">';
+    for (var k = 0; k < g.holes; k++) {
+      var all = g.scores.every(function (row) { return row[k] != null; });
+      h += '<i class="' + (k === hIdx ? 'cur' : (all ? 'done' : '')) + '"></i>';
+    }
+    h += '</div>';
+
+    g.players.forEach(function (p, pi) {
+      var v = g.scores[pi][hIdx], par = g.pars[hIdx], t = totals(g, pi);
+      var tag = '';
+      if (v === 1) tag = '<span class="tag ace">HULL I ETT!</span>';
+      else if (v != null && v < par) tag = '<span class="tag under">' + fmtRel(v - par) + '</span>';
+      else if (v != null && v > par) tag = '<span class="tag over">' + fmtRel(v - par) + '</span>';
+      h += '<div class="pcard' + (v === 1 ? ' ace' : '') + '" style="--c:' + col(p.color) + '">' +
+        '<div class="grow"><div class="pname">' + esc(p.name) + '</div>' +
+        '<div class="psub">Totalt ' + t.strokes + ' (' + (t.played ? fmtRel(t.rel) : '–') + ')' + tag + '</div></div>' +
+        '<div class="step">' +
+        '<button data-act="stroke" data-p="' + pi + '" data-d="-1" aria-label="Færre slag">&minus;</button>' +
+        '<div class="val' + (v == null ? ' empty' : '') + '">' + (v == null ? '–' : v) + '</div>' +
+        '<button data-act="stroke" data-p="' + pi + '" data-d="1" aria-label="Flere slag">+</button>' +
+        '</div></div>';
+    });
+
+    if (hIdx === g.holes - 1) {
+      h += '<div style="margin-top:20px"><button class="btn solid lime block" data-act="finish" style="padding:16px;font-size:16px">Fullfør spillet</button></div>';
+    } else {
+      h += '<div style="margin-top:20px"><button class="btn solid block" data-act="nav" data-d="1" style="padding:16px;font-size:16px">Neste hull &#9654;</button></div>';
+    }
+    h += '<div style="margin-top:14px;text-align:center"><button class="btn small pink" data-act="quit">Avslutt spill</button></div>';
+    return h;
+  }
+
+  function viewBoard() {
+    var g = S.game;
+    var h = '<div class="card" style="padding:12px"><h2>Resultattavle</h2><div class="tablewrap"><table><thead><tr><th>Spiller</th>';
+    for (var k = 0; k < g.holes; k++) h += '<th class="' + (k === g.cur ? 'cur' : '') + '" data-act="goHole" data-h="' + k + '" style="cursor:pointer">' + (k + 1) + '</th>';
+    h += '<th>SUM</th><th>+/−</th></tr></thead><tbody>';
+    h += '<tr class="parrow"><td>Par</td>';
+    g.pars.forEach(function (p, k) { h += '<td class="' + (k === g.cur ? 'cur' : '') + '">' + p + '</td>'; });
+    h += '<td>' + sum(g.pars) + '</td><td></td></tr>';
+    g.players.forEach(function (p, pi) {
+      var t = totals(g, pi);
+      h += '<tr style="--c:' + col(p.color) + '"><td class="nm">' + esc(p.name) + '</td>';
+      g.scores[pi].forEach(function (s, k) {
+        var cls = k === g.cur ? 'cur ' : '';
+        if (s === 1) cls += 'ace'; else if (s != null && s < g.pars[k]) cls += 'under'; else if (s != null && s > g.pars[k]) cls += 'over';
+        h += '<td class="' + cls + '">' + (s == null ? '·' : s) + '</td>';
+      });
+      h += '<td class="tot">' + t.strokes + '</td><td>' + (t.played ? fmtRel(t.rel) : '–') + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    h += '<p class="dim" style="font-size:14px;margin:12px 0 0"><span style="color:var(--yellow)">Gul</span> = hull i ett &middot; <span style="color:var(--lime)">grønn</span> = under par &middot; <span style="color:var(--pink)">rosa</span> = over par. Trykk på et hullnummer for å hoppe dit.</p></div>';
+
+    h += '<div class="card"><h2>Stillingen nå</h2>';
+    ranking(g).forEach(function (r) {
+      h += '<div class="rank' + (r.pos === 1 && r.played ? ' first' : '') + '" style="--c:' + col(r.p.color) + '"><div class="pos">' + r.pos + '</div>' +
+        '<div class="pname">' + esc(r.p.name) + '</div><div class="score"><b>' + r.strokes + '</b><span class="dim">' + (r.played ? fmtRel(r.rel) : '–') + '</span></div></div>';
+    });
+    h += '</div>';
+    return h;
+  }
+
+  function viewDone() {
+    var g = S.game, rk = ranking(g);
+    var winners = rk.filter(function (r) { return r.pos === 1; });
+    var h = logo();
+    h += '<div class="winner" style="--c:' + col(winners[0].p.color) + '"><div class="crown">👑</div>' +
+      '<p>' + (winners.length > 1 ? 'Delt seier' : 'Vinner') + '</p>' +
+      '<h2>' + winners.map(function (w) { return esc(w.p.name); }).join(' &amp; ') + '</h2></div>';
+    h += '<div class="card"><h2>Sluttresultat</h2>';
+    rk.forEach(function (r) {
+      var aces = g.scores[r.i].filter(function (s) { return s === 1; }).length;
+      h += '<div class="rank' + (r.pos === 1 ? ' first' : '') + '" style="--c:' + col(r.p.color) + '"><div class="pos">' + r.pos + '</div>' +
+        '<div><div class="pname">' + esc(r.p.name) + '</div>' + (aces ? '<div class="psub" style="color:var(--yellow)">' + aces + ' × hull i ett</div>' : '') + '</div>' +
+        '<div class="score"><b>' + r.strokes + '</b><span class="dim">' + fmtRel(r.rel) + '</span></div></div>';
+    });
+    h += '</div>';
+    h += viewBoard();
+    h += '<div style="margin-top:20px" class="row"><button class="btn solid lime grow" data-act="again">Spill igjen</button><button class="btn grow" data-act="newGame">Nytt oppsett</button></div>';
+    h += '<div style="margin-top:12px"><button class="btn small block yellow" data-act="resume">Tilbake og rediger score</button></div>';
+    return h;
+  }
+
+  function nav() {
+    if (S.phase !== 'play') return '';
+    return '<nav class="tabs"><div class="in">' +
+      '<button class="' + (S.tab === 'play' ? 'on' : '') + '" data-act="tab" data-t="play">Spill</button>' +
+      '<button class="' + (S.tab === 'board' ? 'on' : '') + '" data-act="tab" data-t="board">Tavle</button>' +
+      '</div></nav>';
+  }
+
+  function render() {
+    var keep = null;
+    var ae = document.activeElement;
+    if (ae && ae.getAttribute && ae.getAttribute('data-name') != null) {
+      keep = { i: ae.getAttribute('data-name'), pos: ae.selectionStart };
+    }
+    var html;
+    if (S.phase === 'setup' || !S.game) { S.phase = 'setup'; html = viewSetup(); }
+    else if (S.phase === 'done') html = viewDone();
+    else html = viewPlay();
+    app.innerHTML = html + nav();
+    if (keep) {
+      var el = app.querySelector('[data-name="' + keep.i + '"]');
+      if (el) { el.focus(); try { el.setSelectionRange(keep.pos, keep.pos); } catch (e) {} }
+    }
+    save();
+  }
+
+  /* ---------- Events ---------- */
+  app.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var a = el.getAttribute('data-act');
+    var i = el.getAttribute('data-i'), p = el.getAttribute('data-p'), d = el.getAttribute('data-d');
+    switch (a) {
+      case 'addPlayer': actions.addPlayer(); break;
+      case 'removePlayer': actions.removePlayer(+i); break;
+      case 'cycleColor': actions.cycleColor(+i); break;
+      case 'setHoles': actions.setHoles(+el.getAttribute('data-n')); break;
+      case 'start': actions.start(); break;
+      case 'nav': actions.nav(+d); window.scrollTo(0, 0); break;
+      case 'par': actions.par(+d); break;
+      case 'stroke': actions.stroke(+p, +d); break;
+      case 'goHole': actions.goHole(+el.getAttribute('data-h')); window.scrollTo(0, 0); break;
+      case 'tab': actions.tab(el.getAttribute('data-t')); window.scrollTo(0, 0); break;
+      case 'finish': actions.finish(); window.scrollTo(0, 0); break;
+      case 'resume': actions.resume(); break;
+      case 'again': actions.again(); window.scrollTo(0, 0); break;
+      case 'newGame': actions.newGame(); break;
+      case 'quit': actions.quit(); break;
+      case 'clearHistory': actions.clearHistory(); break;
+      default: return;
+    }
+    render();
+  });
+
+  // Navn lagres uten å tegne hele siden på nytt (beholder tastaturet)
+  app.addEventListener('input', function (e) {
+    var n = e.target.getAttribute && e.target.getAttribute('data-name');
+    if (n == null) return;
+    S.setup.players[+n].name = e.target.value;
+    save();
+  });
+  app.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.getAttribute && e.target.getAttribute('data-name') != null) e.target.blur();
+  });
+
+  // Hold skjermen våken mens man spiller
+  var wakeLock = null;
+  function keepAwake() {
+    try {
+      if ('wakeLock' in navigator && S.phase === 'play') {
+        navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') keepAwake(); });
+  document.addEventListener('click', keepAwake, { once: true });
+
+  render();
+})();
+</script>
+</body>
+</html>
