@@ -240,3 +240,46 @@ def download_all(assets=("BTC", "ETH", "SOL", "XRP")) -> dict:
 if __name__ == "__main__":
     import json
     print(json.dumps(download_all(), indent=1))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Taker-buy volume (kline column 9: taker buy base asset volume). Used by h05 (signed-volume imbalance proxy).
+def _parse_klines_zip_taker(blob: bytes) -> pd.DataFrame:
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        raw = pd.read_csv(z.open(z.namelist()[0]), header=None)
+    if isinstance(raw.iloc[0, 0], str):
+        raw = raw.iloc[1:].apply(pd.to_numeric)
+    df = raw.iloc[:, [0, 1, 2, 3, 4, 5, 9]].copy()
+    df.columns = ["t"] + OHLCV_COLS + ["taker_buy_base"]
+    df.index = _to_utc_index(df.pop("t"))
+    return df.astype(float)
+
+
+def download_binance_klines_taker(asset: str, interval: str = "1h", end: Optional[date] = None, workers: int = 8) -> pd.DataFrame:
+    sym = SYMBOL_MAP[asset]
+    today = end or date.today()
+    last_full = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
+    urls = [f"{BINANCE}/spot/monthly/klines/{sym}/{interval}/{sym}-{interval}-{y}-{m:02d}.zip"
+            for y, m in _months(FIRST_MONTH[asset], last_full)]
+    for d in pd.date_range(date(today.year, today.month, 1), today - pd.Timedelta(days=1)):
+        urls.append(f"{BINANCE}/spot/daily/klines/{sym}/{interval}/{sym}-{interval}-{d:%Y-%m-%d}.zip")
+    with ThreadPoolExecutor(workers) as ex:
+        blobs = list(ex.map(_get, urls))
+    parts = [_parse_klines_zip_taker(b) for b in blobs if b]
+    if not parts:
+        raise RuntimeError(f"no data downloaded for {asset}")
+    df = pd.concat(parts).sort_index()
+    return df[~df.index.duplicated(keep="last")]
+
+
+def load_ohlcv_taker(asset: str = "BTC", interval: str = "1h", refresh: bool = False) -> pd.DataFrame:
+    """OHLCV + `taker_buy_base` (cached separately; OHLCV columns identical to load_ohlcv). interval '1h' only."""
+    if interval != "1h":
+        raise ValueError("taker volume loader supports interval '1h' only")
+    DATA_DIR.mkdir(exist_ok=True)
+    f = DATA_DIR / f"binance_spot_{asset}USDT_1h_taker.parquet"
+    if refresh or not f.exists():
+        download_binance_klines_taker(asset, "1h").to_parquet(f)
+    df = pd.read_parquet(f)
+    validate_ohlcv(df)
+    return df[OHLCV_COLS + ["taker_buy_base"]]
