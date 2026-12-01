@@ -46,3 +46,12 @@ and B&H) and VALIDATION. It "beats" B&H in VALIDATION only because B&H was flat/
 Gross edge (~0.8-2% per month) is eaten by ~1.4% (Firi) to ~2% (Kraken base) round-trip cost, 24 round trips in validation. Status: not_profitable.
 TEST was not touched (no test_lock for this id). DSR trial count (family `explore`): 242 distinct (hypothesis, params) configurations. Tags: all numbers EMPIRICAL (single path);
 cost presets ASSUMPTION.
+
+## Skeptic review
+Independent re-check (separate code, Binance 1h open resampled to daily open, rows before 2024-01-01 only; TEST not touched).
+- Look-ahead/leakage: the signal is calendar-only (days_in_month, day), no price input. The re-implementation of enter at open of D-2, exit at open of day 1 gives the same trade set (24 val trades per asset). No leakage found. EMPIRICAL.
+- Gross edge re-computed: BTC +90 bps/trade TRAIN (t=1.28, n=53), +57 bps VAL (t=1.06, n=24); ETH +150 bps TRAIN (t=1.92), +74 bps VAL (t=0.96). Prereg quoted +78/+77 (BTC) and +211/+94 (ETH) month-block figures; definitions differ slightly, but the conclusion is the same: no gross edge significant even before the ~170+ exploration looks, and well below the 140+ bps Firi round trip. EMPIRICAL.
+- Arithmetic: mean Sharpe (-0.439-0.230)/2 = -0.334 and mean CAGR (-7.6-5.6)/2 = -6.6% match the table. Trials: registry now shows 285 distinct explore configs (author reported 242; the count grows as other hypotheses log). Immaterial here because no DSR was computed and the null stands under any N.
+- TEST: no test_lock record for this id (the only test_lock is h00); no 'test' run rows for it. TEST used 0 times. Prereg hash matches the registry prereg record (7b131833...).
+- Weak points (do not change the verdict): window=3 was picked after seeing pre-2024 data (declared); the registry holds duplicate run rows for the same config (the validation script re-logged runs), harmless to the distinct-trial count; "beats B&H" in VAL (+1.8% excess) is an artefact of a flat/negative 2022-23 benchmark and must not be quoted as a positive; vol-matched B&H and cash both win. Cost presets are ASSUMPTION; Binance USDT is a proxy for NOK venues; cash earns 0 (a nonzero cash rate would only worsen the strategy).
+- Conclusion: NO_PROFITABLE_STRATEGY is trustworthy and is not over-claimed. A weaker residual statement: a turn-of-month effect in crypto is not distinguishable from zero in 2017-2023, and cannot cover spot costs. No forking paths seen (single grid point, TEST unopened).

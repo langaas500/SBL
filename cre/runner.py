@@ -180,8 +180,19 @@ class Runner:
                                            passed=val_pass,
                                            benchmarks={a: _clean(dict(buy_hold=b["bh_m"], vol_matched_bh=b["vm_m"], vm_weight=b["vm_weight"]))
                                                        for a, b in vbench.items()})
+        # -------- optional extra hard gate declared in the prereg and implemented in the hypothesis module
+        # (TRAIN/VALIDATION-visible rows only; computed even if validation failed, for the record)
+        gate_fn = getattr(mod, "PRE_TEST_GATE", None)
+        gate = None
+        if gate_fn is not None and vper:
+            gate = gate_fn(self, mod, ctxs, best["params"], spec, visible_until, self.splits)
+            out["stages"]["extra_gate"] = gate
+            if not gate["passed"]:
+                val_pass = False
+                out["stages"]["validation"]["passed"] = False
+                out["stages"]["validation"]["blocked_by_extra_gate"] = gate["failed"]
         if not val_pass:
-            out["verdict"] = "NO_PROFITABLE_STRATEGY: pre-declared VALIDATION criteria not met; TEST split was not touched."
+            out["verdict"] = "NO_PROFITABLE_STRATEGY: pre-declared VALIDATION criteria / extra gate not met; TEST split was not touched."
             self.reg.append(dict(kind="verdict", hypothesis_id=H.id, verdict="validation_failed"), self.timestamp)
             return self._write(out)
         # -------- TEST (one shot)
