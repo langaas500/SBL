@@ -9,3 +9,6 @@ dist
 __pycache__/
 .pytest_cache/
 *.pyc
+
+# mass search trial matrices (large, reproducible); keep *.info.json and *.trials_ever.txt tracked
+/experiments/search/*.parquet
