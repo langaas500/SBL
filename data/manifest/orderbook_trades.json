@@ -1,0 +1,189 @@
+{
+ "category": "orderbook_trades",
+ "created": "2026-12-01",
+ "created_by": "independent data auditor (manifest was missing; created fresh, no raw data altered)",
+ "status": "PARTIAL: collector killed mid-run",
+ "contents": {
+  "okx_spot_trades": "BTC-USDT/ETH-USDT, 7 sample days 2022-06-13..2026-11-30; day = UTC+8 calendar day (file spans prev-day 16:00 UTC to 16:00 UTC)",
+  "bybit_spot_trades": "BTCUSDT/ETHUSDT, 5 sample days 2023-03-10..2026-11-30, UTC calendar day",
+  "bybit_spot_orderbook_top10_1s": "BTCUSDT 2025-10-10 and 2026-11-30 only, 10 levels, 1s snapshots"
+ },
+ "columns_trades": [
+  "ts(UTC ms)",
+  "trade_id",
+  "price(USDT)",
+  "qty(base coin)",
+  "taker_side"
+ ],
+ "not_present_but_planned": [
+  "binance um bookDepth wide parquet (319 daily zips logged in _source_checksums.csv.gz, output never written, raw zips not retained)",
+  "binance spot flow1m",
+  "binance spot ticks",
+  "binance um bookTicker bt1s",
+  "kraken/coinbase REST sample windows",
+  "sample day 2021-05-19 and 2022 Bybit days"
+ ],
+ "missing_bookDepth_days": [
+  [
+   "2023-02-08",
+   "missing"
+  ],
+  [
+   "2023-02-09",
+   "missing"
+  ],
+  [
+   "2024-04-18",
+   "missing"
+  ],
+  [
+   "2026-10-08",
+   "missing"
+  ]
+ ],
+ "cleaning_flags": "none applied; no rows dropped or modified by audit. Duplicate timestamps (same ms, different trade_id) are legitimate multiple fills and are kept.",
+ "quarantine": "none: all 26 parquet files readable, footer row counts == decoded rows == raw source rows; no truncation found",
+ "licence": "Bybit public quote-saver/trade archives and OKX public trade archives: free public data, terms of use of each exchange apply (no explicit redistribution licence); Binance data.binance.vision CC0-like public data per Binance terms. Research use only; do not redistribute.",
+ "lookahead": "trade ts = exchange event time, point-in-time, not revised. top10 1s snapshot label (sec) is assumed snapshot time; treat value at t as known only at t (shift by >=1s). Samples are event days (crash/spike days) hand-picked: selection bias, not a continuous history.",
+ "survivorship": "only BTC/ETH majors, event-day cherry-picked samples; no delisted assets",
+ "files": {
+  "_missing_bookDepth_BTCUSDT.json": {
+   "bytes": 108,
+   "sha256": "0c1212bf15e761dd3e9381611102af23614198ad34f2dad126a8f7080084d4e2"
+  },
+  "_source_checksums.csv.gz": {
+   "bytes": 16553,
+   "sha256": "f749c8aeaadef43a268f424bd040fa2a580cc33c2adb7ff6781dd86a1236cdf4"
+  },
+  "bybit_spot_orderbook_top10_1s_BTCUSDT_2025-10-10.parquet": {
+   "bytes": 9584013,
+   "sha256": "7af7d5fe46db6864a6e1c3b3e60df85db56dcecdd9b640bf5ab53a759ae58888",
+   "rows": 86401
+  },
+  "bybit_spot_orderbook_top10_1s_BTCUSDT_2026-11-30.parquet": {
+   "bytes": 9870974,
+   "sha256": "79e71ff8806990e00dcee189c6c0ce1ca339db3707ac59b5533667d9af7e8336",
+   "rows": 86400
+  },
+  "bybit_spot_trades_BTCUSDT_2023-03-10.parquet": {
+   "bytes": 1924839,
+   "sha256": "f14a78253daadebb1311cc1e7e01575e3ac9ba6041332e4df8278bd8f730b7a3",
+   "rows": 206635
+  },
+  "bybit_spot_trades_BTCUSDT_2024-03-01.parquet": {
+   "bytes": 3748671,
+   "sha256": "2e8b87150b2c15741b5c824eb61f185a872634f1c5eca9204dd5d6cb00a096d6",
+   "rows": 458813
+  },
+  "bybit_spot_trades_BTCUSDT_2024-08-05.parquet": {
+   "bytes": 29989326,
+   "sha256": "ef0d14bd53055f38573edf25d299abe58730d44131cd3e78deaeec8efc75ece2",
+   "rows": 4401297
+  },
+  "bybit_spot_trades_BTCUSDT_2025-10-10.parquet": {
+   "bytes": 12735342,
+   "sha256": "1ac99ad88d1a70413296faa3b262ae3c683dc7f7639fdc7998bb6b70d3bbc8f0",
+   "rows": 2299006
+  },
+  "bybit_spot_trades_BTCUSDT_2026-11-30.parquet": {
+   "bytes": 4954145,
+   "sha256": "dbaee96e43be9cd922689599b859e56918a779541bb0f232cd487e3f559b87e2",
+   "rows": 965762
+  },
+  "bybit_spot_trades_ETHUSDT_2023-03-10.parquet": {
+   "bytes": 1547520,
+   "sha256": "734c2b0442cb8a8404685c64394b8bdb39e4bee3d54e5c9d259daf3b7b2fa665",
+   "rows": 151499
+  },
+  "bybit_spot_trades_ETHUSDT_2024-03-01.parquet": {
+   "bytes": 2291592,
+   "sha256": "3c9380ec26cc14431abcd5d40d57b047a492b802bd54b7f06e71c6c8e40304e5",
+   "rows": 247046
+  },
+  "bybit_spot_trades_ETHUSDT_2024-08-05.parquet": {
+   "bytes": 21660798,
+   "sha256": "531b0bec6c54be230ea147239591c09d185e2e2e5bb7e69d5f948db9d2fc0143",
+   "rows": 3276922
+  },
+  "bybit_spot_trades_ETHUSDT_2025-10-10.parquet": {
+   "bytes": 15452194,
+   "sha256": "b2008ce9a0d301d191526d7cb4b00b49998d0ba8f1cebc007be950c3685ff719",
+   "rows": 2735043
+  },
+  "bybit_spot_trades_ETHUSDT_2026-11-30.parquet": {
+   "bytes": 2380855,
+   "sha256": "8cd4eb5c0c7686aefc7a9755032dbcd240e9761b342a9f941a2bf2e377f1848e",
+   "rows": 331922
+  },
+  "okx_spot_trades_BTC-USDT_2022-06-13.parquet": {
+   "bytes": 8617446,
+   "sha256": "8059897dccd922a01126828d14a461501385736476342d1555d4c929fde2d0b1",
+   "rows": 939275
+  },
+  "okx_spot_trades_BTC-USDT_2022-11-09.parquet": {
+   "bytes": 10522090,
+   "sha256": "fd980f2ed6739b06a917b5f82a4a680d43eab7696f93942edb0ac239e2339850",
+   "rows": 1153815
+  },
+  "okx_spot_trades_BTC-USDT_2023-03-10.parquet": {
+   "bytes": 4746091,
+   "sha256": "988a4db94784dd24a91ef3c0a2ff2b9c10a950716f68b6454a12a37edd3c7504",
+   "rows": 458897
+  },
+  "okx_spot_trades_BTC-USDT_2024-03-01.parquet": {
+   "bytes": 5226618,
+   "sha256": "02d9a81d03cd08d9e637b0bb89b2efce1e01fb9e8482841a263c8cc899ec8827",
+   "rows": 518792
+  },
+  "okx_spot_trades_BTC-USDT_2024-08-05.parquet": {
+   "bytes": 20387390,
+   "sha256": "882336da7ab963b317d1596dfa485a89dfa2dc7d113cbc09f8d72616b4922969",
+   "rows": 2320344
+  },
+  "okx_spot_trades_BTC-USDT_2025-10-10.parquet": {
+   "bytes": 6282347,
+   "sha256": "7a2b9d4acf491e05057a3a4ae6f1d63e2dd7d6850d2a1b1c60f1742562f25f72",
+   "rows": 825018
+  },
+  "okx_spot_trades_BTC-USDT_2026-11-30.parquet": {
+   "bytes": 3879028,
+   "sha256": "4d18cb473129ba8dfe8d9f9e0de82019e8adc9febd18dc892bb39a69b561f6aa",
+   "rows": 450274
+  },
+  "okx_spot_trades_ETH-USDT_2022-06-13.parquet": {
+   "bytes": 10802499,
+   "sha256": "385f8c2373f75ee71c49b161f0ceb8a02e25d863a410335174e8ecbb65f55304",
+   "rows": 1325108
+  },
+  "okx_spot_trades_ETH-USDT_2022-11-09.parquet": {
+   "bytes": 12697046,
+   "sha256": "faa0bdea0fcea45a9473a98dd069de889f375bd32c431266a24f079379f5250c",
+   "rows": 1682633
+  },
+  "okx_spot_trades_ETH-USDT_2023-03-10.parquet": {
+   "bytes": 4221254,
+   "sha256": "356b98c02b43ab6ac249e7022be4659f456588872cb85a117b3261de52a95038",
+   "rows": 484468
+  },
+  "okx_spot_trades_ETH-USDT_2024-03-01.parquet": {
+   "bytes": 5734558,
+   "sha256": "5b772a5c09aee48f8574b63e42a427e450785bd27a15d58c1a527797c6660ba3",
+   "rows": 942444
+  },
+  "okx_spot_trades_ETH-USDT_2024-08-05.parquet": {
+   "bytes": 21333277,
+   "sha256": "9b8d4cf520b9d5488643b310ae3ca84dd9ee1f0a9c1e48eb9b1656eaf33b7d18",
+   "rows": 2776734
+  },
+  "okx_spot_trades_ETH-USDT_2025-10-10.parquet": {
+   "bytes": 5630401,
+   "sha256": "6517c7491498410eac8c8d0b15946456015fc8cc3bf6cb65f2f3800e799548c0",
+   "rows": 812679
+  },
+  "okx_spot_trades_ETH-USDT_2026-11-30.parquet": {
+   "bytes": 2378195,
+   "sha256": "7333ae1bc336ce7af2c84f8ea4923530cecbca6169015429583779d5a77ab496",
+   "rows": 274880
+  }
+ }
+}

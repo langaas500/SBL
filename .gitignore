@@ -4,7 +4,8 @@ dist
 *.local
 
 # Crypto Research Engine
-data/
+/data/*
+!/data/manifest/
 __pycache__/
 .pytest_cache/
 *.pyc

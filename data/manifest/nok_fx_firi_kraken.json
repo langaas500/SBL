@@ -1,0 +1,3928 @@
+{
+ "category": "nok_fx_firi_kraken",
+ "retrieved_utc": "2026-12-01 (17:56-18:05Z)",
+ "loader": "cre/datasets/nok_fx_firi_kraken.py",
+ "test": "tests/test_datasets_nok_fx_firi_kraken.py",
+ "sources": {
+  "norges_bank_fx": {
+   "url": "https://data.norges-bank.no/api/data/EXR/B.{USD+EUR+GBP+SEK+DKK+CHF}.NOK.SP?format=sdmx-csv&startPeriod=1990-01-01",
+   "licence": "Norges Bank open data, NLOD 2.0 (Norwegian Licence for Open Government Data); attribution required",
+   "interval": "daily business days",
+   "symbols": [
+    "USDNOK",
+    "EURNOK",
+    "GBPNOK",
+    "SEKNOK",
+    "DKKNOK",
+    "CHFNOK"
+   ],
+   "point_in_time": "Fixings (14:15 CET ECB concertation) are not revised; value for date D is published ~D 16:00 CET, NOT known at 00:00 UTC of D",
+   "publication_lag": "same afternoon; use fx_asof() (previous fixing) to be look-ahead safe"
+  },
+  "ecb_fx": {
+   "url": "https://data-api.ecb.europa.eu/service/data/EXR/D.{NOK+USD+GBP+SEK+DKK+CHF}.EUR.SP00.A?format=csvdata&startPeriod=1999-01-01",
+   "licence": "ECB statistical data: free reuse with source acknowledgement (ECB copyright notice, https://www.ecb.europa.eu/services/disclaimer/)",
+   "interval": "daily TARGET business days, 2.15pm CET",
+   "point_in_time": "reference rates, occasionally corrected; essentially point in time",
+   "publication_lag": "~16:00 CET same day"
+  },
+  "bitstamp": {
+   "url": "https://www.bitstamp.net/api/v2/ohlc/{pair}/?step={86400|3600}&limit=1000&end=<unix>; trading-pairs-info; order_book/{pair}/",
+   "licence": "Public unauthenticated market-data API; Bitstamp terms of use apply (no redistribution rights claimed; research use only). No explicit open-data licence found",
+   "interval": "1d (all enabled EUR pairs + 9 USD pairs), 1h (12 EUR pairs; BTC/ETH/LTC/SOL/XRP EUR 1h already in data/spot_intraday)",
+   "point_in_time": "trade-derived candles, essentially not revised; bars labelled by OPEN time",
+   "publication_lag": "known at open+interval"
+  },
+  "kraken": {
+   "url": "https://api.kraken.com/0/public/OHLC?pair=<pair>&interval=<1|15|60|1440>; /Depth?pair=&count=500; /AssetPairs",
+   "licence": "Public unauthenticated API; Kraken terms of use apply; research use only, no open-data licence",
+   "interval": "1d,1h,15m,1m rolling window of 720 bars each (SNAPSHOT only, ~2y daily)",
+   "point_in_time": "snapshot of rolling window, last forming bar dropped"
+  },
+  "firi": {
+   "url": "https://api.firi.com/v2/markets, /v2/markets/tickers, /v2/markets/{m}/history?count=1000, /v2/markets/{m}/depth, /time",
+   "licence": "Public unauthenticated endpoints; Firi terms of use apply; research use only; no explicit open-data licence found",
+   "interval": "last 1000 trades per market only; NO historical candles endpoint exists (/candles, /ohlc return 404)"
+  },
+  "fees": {
+   "files": "data/nok_fx_firi_kraken/fees/*.txt (+ raw HTML gz in data/raw/fees/)",
+   "licence": "Public web pages saved as text for research reference; copyright remains with owners"
+  }
+ },
+ "symbols": {
+  "fx": [
+   "USDNOK",
+   "EURNOK",
+   "GBPNOK",
+   "SEKNOK",
+   "DKKNOK",
+   "CHFNOK (NB); EUR<->NOK,USD,GBP,SEK,DKK,CHF (ECB)"
+  ],
+  "bitstamp_1d": "see files list",
+  "kraken": [
+   "XBTEUR",
+   "XBTUSD",
+   "ETHEUR",
+   "ETHUSD",
+   "SOLEUR",
+   "SOLUSD",
+   "XRPEUR",
+   "XRPUSD",
+   "ADAEUR",
+   "ADAUSD",
+   "LTCEUR",
+   "DOTEUR",
+   "LINKEUR",
+   "DOGEEUR",
+   "USDCEUR",
+   "USDTEUR",
+   "USDTUSD",
+   "EURUSD",
+   "XBTUSDT",
+   "ETHXBT"
+  ],
+  "firi": [
+   "BTCNOK",
+   "ETHNOK",
+   "SOLNOK",
+   "XRPNOK",
+   "ADANOK",
+   "USDCNOK",
+   "LTCNOK(empty book)",
+   "DOTNOK(empty book)"
+  ]
+ },
+ "known_gaps": [
+  "Kraken has NO NOK pairs (AssetPairs contains none); NOK-quoted crypto is available only from Firi.",
+  "Firi has no historical candle/trade-history endpoint: only the last 1000 trades per market and live books; no NOK-quoted crypto history from Firi. Synthetic NOK history = Bitstamp EUR close x ECB/NB EURNOK (derived, not tradable).",
+  "Kraken OHLC limited to rolling 720 bars per interval (daily from 2024-12-11). Full Kraken trade-level history (Trades endpoint paginated, tens of millions of trades for XBTEUR) was NOT downloaded (rate limit/size); Kraken official historical OHLCVT zips are on Google Drive and not retrieved.",
+  "Bitstamp fee schedule unreachable (Incapsula bot wall returns an empty JS challenge page); not saved.",
+  "Kraken spot maker/taker tier table not present in any retrievable public source (AssetPairs fee arrays are empty, fee page is client-rendered). Only Firi 0.7 % flat fee and Kraken Instant-buy 1 % (kraken_fee_schedule.txt) were captured.",
+  "Bitstamp daily bars for illiquid pairs include zero-volume days (carry-forward open=close); check volume>0.",
+  "ECB/NB fixings are business-day only; weekend/holiday crypto bars need fx_asof()."
+ ],
+ "survivorship": "Bitstamp pair list = pairs enabled on 2026-12-01 only (delisted EUR pairs absent); BTC/ETH/XRP/SOL etc. are survivors. Kraken/Firi lists likewise as of retrieval. FX series have no survivorship issue.",
+ "look_ahead": "See loader docstring. Daily FX fixing date D is available only after ~13:15 UTC D. Candles labelled by open time. Order book snapshot is a single instant.",
+ "order_book_snapshot": {
+  "file": "data/nok_fx_firi_kraken/snapshots/orderbook_spread_depth_*.json",
+  "warning": "SINGLE time-stamped sample at ~17:56-18:00 UTC 2026-12-01 (Tuesday evening, Norway 19:00); NOT representative of spread distribution over time. Depth in quote currency (NOK/EUR/USD) within +-0.5/1/2/5% of mid; buy/sell cost vs mid for 100/1k/10k/100k quote-currency notional (None = book too thin)."
+ },
+ "files": [
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_AAVEEUR_1d.parquet",
+   "sha256": "8932d3e97911bbdc7f765fa1b0d8cd1f620fc22f32d307a643ba77ad7dfdda96",
+   "bytes": 73069,
+   "rows": 2055,
+   "first": "2021-04-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_AAVEEUR_1h.parquet",
+   "sha256": "a0cb4e8cd077271d594d76121d09c6de63b12d5b81eb07bfdd69c04cc8f86e15",
+   "bytes": 1319090,
+   "rows": 49329,
+   "first": "2021-04-16 08:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ADAEUR_1d.parquet",
+   "sha256": "0e3674974962c9fd5e275686f291be916fb2e31f22082a3fc021b842874a3ed9",
+   "bytes": 84355,
+   "rows": 1840,
+   "first": "2021-11-17 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ADAEUR_1h.parquet",
+   "sha256": "38cb97411ea3d2599e9c0fe82ae151068bb6b92b98bd7feb6119ddd9f633e95f",
+   "bytes": 1618870,
+   "rows": 44168,
+   "first": "2021-11-17 09:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ADAUSD_1d.parquet",
+   "sha256": "18b5750ecfdedab0f524b2b27f7640f6ba024393e3311db6b476a58dbb2dacda",
+   "bytes": 85251,
+   "rows": 1840,
+   "first": "2021-11-17 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_AEROEUR_1d.parquet",
+   "sha256": "6b5b29a212633eb3c97719943c93a4e65467a53e06e5cab3b552af08b449005c",
+   "bytes": 8124,
+   "rows": 257,
+   "first": "2026-03-19 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ALGOEUR_1d.parquet",
+   "sha256": "9bab3d57267495ec353fc97a98f8cd00f8636bcb74586f839d4f1590d99eb347",
+   "bytes": 89968,
+   "rows": 2028,
+   "first": "2021-05-13 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_APEEUR_1d.parquet",
+   "sha256": "1a26b50cd9737635e9c9b19aa306b5d6d156d9641effabdd3364dfd999465b51",
+   "bytes": 32296,
+   "rows": 1631,
+   "first": "2022-06-14 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_APTEUR_1d.parquet",
+   "sha256": "5c942992f10591567b92f0800fda82815bb89acd4dc94031dd691e2935b5d2d7",
+   "bytes": 9216,
+   "rows": 314,
+   "first": "2026-01-21 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ARBEUR_1d.parquet",
+   "sha256": "ab7ff53f60c2d89d850ed5af102a4aa8e53768db490fc38565078f5b5ef53a8a",
+   "bytes": 32031,
+   "rows": 729,
+   "first": "2024-12-02 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ASTEREUR_1d.parquet",
+   "sha256": "b18d9e39b9ca6ad5a5811af4c4262d626e9af8c3573bda4056529336aa108cae",
+   "bytes": 8547,
+   "rows": 350,
+   "first": "2025-12-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ATOMEUR_1d.parquet",
+   "sha256": "35c315a3338886743ce8aeeb7571e3ee89bbae3b00179670df6c78e756a7dec3",
+   "bytes": 8414,
+   "rows": 314,
+   "first": "2026-01-21 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_AVAXEUR_1d.parquet",
+   "sha256": "458df6acac728ef39788c14d18c61df94867c40441c97b375a81bfd404719338",
+   "bytes": 82587,
+   "rows": 1729,
+   "first": "2022-03-08 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_AVAXEUR_1h.parquet",
+   "sha256": "f68a84a6e1f9fae629f150074656eb26e34985f9057d9d3d436e07c7db0ec105",
+   "bytes": 1985854,
+   "rows": 41501,
+   "first": "2022-03-08 12:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_AVNTEUR_1d.parquet",
+   "sha256": "1e5a6ed0265f4679a39b9c92d41dbecaac47d667d25fe7a3350843d641ffd2e6",
+   "bytes": 14032,
+   "rows": 350,
+   "first": "2025-12-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_AXSEUR_1d.parquet",
+   "sha256": "7039b2ba0161547706e13a0e6fb077c604d09493972d45f3799ea5468582294c",
+   "bytes": 86341,
+   "rows": 1902,
+   "first": "2021-09-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_BATEUR_1d.parquet",
+   "sha256": "a5f47427e2ff7cf2e66c85c56da0d40dda85cd44b5d94e38a6d5ed912e78af80",
+   "bytes": 94019,
+   "rows": 2055,
+   "first": "2021-04-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_BCHEUR_1d.parquet",
+   "sha256": "dcd282c6d50cb50fcf277e3ed3d8d6beef8d92f9aa146e1e6c9275aee61e2926",
+   "bytes": 116262,
+   "rows": 3284,
+   "first": "2017-12-04 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_BCHEUR_1h.parquet",
+   "sha256": "8e36c013c2f84ff102631533e388839646415d7dbe3d22b92dddd7d77a0da3b4",
+   "bytes": 2297336,
+   "rows": 78818,
+   "first": "2017-12-04 15:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_BILLEUR_1d.parquet",
+   "sha256": "3290ffffda5a4b84e1377d08c97418f937699e4c173c9b3b37ea94068582ad50",
+   "bytes": 7684,
+   "rows": 124,
+   "first": "2026-07-30 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_BIOEUR_1d.parquet",
+   "sha256": "55f0039c64de39e3d04ea3dd298eff0763ffffa0eb345c68b8bd68d381d13c4a",
+   "bytes": 7702,
+   "rows": 371,
+   "first": "2025-11-25 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_BNBEUR_1d.parquet",
+   "sha256": "f3c8ca517433d3140e84864e843540df0997dfeac2657cdb6b3a12031bcdf10d",
+   "bytes": 13774,
+   "rows": 350,
+   "first": "2025-12-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_BONKEUR_1d.parquet",
+   "sha256": "9959968181232f2dfb25db026cc70f70fde2fe9011c630a38de3cd7571e529a7",
+   "bytes": 39047,
+   "rows": 895,
+   "first": "2024-06-19 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_BTCEUR_1d.parquet",
+   "sha256": "4977eca578a96d2639f1a5c58268b57c341838e69c22c427cebad69f3725201c",
+   "bytes": 146536,
+   "rows": 3881,
+   "first": "2016-04-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_BTCUSD_1d.parquet",
+   "sha256": "b7ce101e84f493043712a9a1eeed8fc9ba8a96aece1345015a8130a1328de116",
+   "bytes": 208142,
+   "rows": 5584,
+   "first": "2011-08-18 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_CASHCATEUR_1d.parquet",
+   "sha256": "d767041b8866577966829c1b0f8b296cba84aaea6f9fea5053e8c4081b3b64a5",
+   "bytes": 9706,
+   "rows": 117,
+   "first": "2026-08-06 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_CCEUR_1d.parquet",
+   "sha256": "f5d1b8e0f29963225753313db1f603f14591ca99f8b63ec93be73de292e57474",
+   "bytes": 8920,
+   "rows": 103,
+   "first": "2026-08-20 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_CHIPEUR_1d.parquet",
+   "sha256": "09f421f8184dbf780ea2d492021fe48c6de95abd9857f93adc8e1a31bd0f3440",
+   "bytes": 8743,
+   "rows": 222,
+   "first": "2026-04-23 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_CHZEUR_1d.parquet",
+   "sha256": "879e1e2d413623f37fd06bf24eaa8daeabbf2dab4a903c4f56492961225f1554",
+   "bytes": 86838,
+   "rows": 1930,
+   "first": "2021-08-19 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_COMPEUR_1d.parquet",
+   "sha256": "042adc01ff2260fbba8a874db98ba1664de9846873645fd6d56421f6fd05d02b",
+   "bytes": 63193,
+   "rows": 2000,
+   "first": "2021-06-10 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_CRVEUR_1d.parquet",
+   "sha256": "70aad1b708656859e6526cee4478990c56f1f2a29ae8567ab14135116b323c90",
+   "bytes": 93066,
+   "rows": 2028,
+   "first": "2021-05-13 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_DOGEEUR_1d.parquet",
+   "sha256": "a8f33839cde7ccebe048a63c2358c341cce19b538ea337b6d22b678210a4e2cf",
+   "bytes": 65743,
+   "rows": 1441,
+   "first": "2022-12-21 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_DOGEEUR_1h.parquet",
+   "sha256": "a54bad4c79151c50947391908eaded8d4c461514fb9c0e24beb5d04ee95e1651",
+   "bytes": 1099198,
+   "rows": 34589,
+   "first": "2022-12-21 12:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_DOGEUSD_1d.parquet",
+   "sha256": "ce1f851deda6c8da36f43f596b5c90b38837ae84f30cd7411647d5e94249ed4d",
+   "bytes": 67457,
+   "rows": 1441,
+   "first": "2022-12-21 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_DOTEUR_1d.parquet",
+   "sha256": "4e9e58241b4c801cbcd1b8f9c6596fa0e96dc4e4cc66e39f3c518b7181d64ed0",
+   "bytes": 50875,
+   "rows": 1566,
+   "first": "2022-08-18 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_DOTEUR_1h.parquet",
+   "sha256": "c8bd4c42b5c912d74cc371377d00ce36eed87454c9622468a803b2f409eab65d",
+   "bytes": 799873,
+   "rows": 37589,
+   "first": "2022-08-18 12:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_DOTUSD_1d.parquet",
+   "sha256": "d759993bf6b986a59e5de6ec8d63b291537457853252b3ddc858373b5cd5bfe1",
+   "bytes": 52126,
+   "rows": 1566,
+   "first": "2022-08-18 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_EIGENEUR_1d.parquet",
+   "sha256": "5d3a49a159deb3539f12dff0305142a9c56a6b5fb29354328c28676bdc50a4d9",
+   "bytes": 5891,
+   "rows": 222,
+   "first": "2026-04-23 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ENAEUR_1d.parquet",
+   "sha256": "68004e912a43182e0087b10bb6cb8190fb756cfcf42e4070cdfa2b6ebb7b6ed6",
+   "bytes": 18809,
+   "rows": 371,
+   "first": "2025-11-25 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ETCEUR_1d.parquet",
+   "sha256": "06a194a8f383102f14084fef4fa05b4709b0c2e402a47f801aea4b3f2b1d6101",
+   "bytes": 14228,
+   "rows": 511,
+   "first": "2025-07-08 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ETHEUR_1d.parquet",
+   "sha256": "db071b5b8be826b23f03885e1354b419794f8764431402c991d28566f7b99fd4",
+   "bytes": 120759,
+   "rows": 3394,
+   "first": "2017-08-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ETHUSD_1d.parquet",
+   "sha256": "cc5ae361f942a560a8efbe6f3b59e25ca0eb44bb7ab0f14999a34f91f2b5c064",
+   "bytes": 121640,
+   "rows": 3394,
+   "first": "2017-08-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_EURCEUR_1d.parquet",
+   "sha256": "47667d29ac4600d24ff6adf26349d246d5837e2fa962a125515b3b5f6b9fdd71",
+   "bytes": 28259,
+   "rows": 1623,
+   "first": "2022-06-22 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_EURCVEUR_1d.parquet",
+   "sha256": "7b3ee66299f4427b99da0b845831f23223df614ec0630e400a857260058448be",
+   "bytes": 15046,
+   "rows": 1096,
+   "first": "2023-12-01 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_FARTCOINEUR_1d.parquet",
+   "sha256": "e7c881a97986f5fc607cfcf3cef17cb6a64ef5588d802e5d5dd44d8996bb5bb4",
+   "bytes": 12938,
+   "rows": 532,
+   "first": "2025-06-17 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_FETEUR_1d.parquet",
+   "sha256": "63f8cc505c8aafa3e921ea59c372f3266b49242d462427ff1e644030b11d912e",
+   "bytes": 85561,
+   "rows": 1866,
+   "first": "2021-10-22 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_FLOKIEUR_1d.parquet",
+   "sha256": "b37b6e9b53d727a0bd1b427bb83145c6f8fa369449ec13a70f51367993b3cd90",
+   "bytes": 38879,
+   "rows": 862,
+   "first": "2024-07-22 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_FLREUR_1d.parquet",
+   "sha256": "faef096d947aba1d72b80b28cc5c28e6d501391d3dcf7870374b76f062d7ad9f",
+   "bytes": 51764,
+   "rows": 1426,
+   "first": "2023-01-05 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_GRAMEUR_1d.parquet",
+   "sha256": "50cb5d9de06aca6667afe8f09f49dd4ee7dcd7c538df20098b4c46437ad6519b",
+   "bytes": 21394,
+   "rows": 421,
+   "first": "2025-10-06 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_GRTEUR_1d.parquet",
+   "sha256": "7e9921959560a39fad8bc08035bfeb93281f5f2126a3f87f3afc77dea73c47af",
+   "bytes": 89388,
+   "rows": 2000,
+   "first": "2021-06-10 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_HBAREUR_1d.parquet",
+   "sha256": "e8f93371130cbe6dd655b5eba5c57782b3eecc1d30de56d9822bf614c3762468",
+   "bytes": 85750,
+   "rows": 1881,
+   "first": "2021-10-07 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_HYPEEUR_1d.parquet",
+   "sha256": "56590829884094714e3bf9400963e7a5fcd4526e577687b14913f166023a9d5e",
+   "bytes": 16974,
+   "rows": 371,
+   "first": "2025-11-25 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ICPEUR_1d.parquet",
+   "sha256": "aaaa5533b9e80da91fab56f32d15d9aa5a5f8f594700bd86ca7fe84cbc0e1e1a",
+   "bytes": 31028,
+   "rows": 888,
+   "first": "2024-06-26 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_IMXEUR_1d.parquet",
+   "sha256": "06682787ecd4f2cc699a12496d2f36bb93829c867b83fbe3cbfbb6dd11f753a8",
+   "bytes": 32967,
+   "rows": 1708,
+   "first": "2022-03-29 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_INJEUR_1d.parquet",
+   "sha256": "b265c837148271d29defc2dab7743bdcb85ec9b1870a436ce6b3109fda06c6bf",
+   "bytes": 46093,
+   "rows": 1664,
+   "first": "2022-05-12 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_JTOEUR_1d.parquet",
+   "sha256": "527fa81f3d6d0ce99440a35c935dab6e29a5a34aad5fdc3b8ecefbae3f34a5e1",
+   "bytes": 9503,
+   "rows": 124,
+   "first": "2026-07-30 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_JUPEUR_1d.parquet",
+   "sha256": "d1f20f40d738d5dfa6ef06cc445d19544420fa22359703b6cae81f1512700caf",
+   "bytes": 30843,
+   "rows": 931,
+   "first": "2024-05-14 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_LDOEUR_1d.parquet",
+   "sha256": "bd9f8a6cec2c66098fad809452fc47120411e257841f56f09ef9eb9fa9aecc4c",
+   "bytes": 46281,
+   "rows": 1273,
+   "first": "2023-06-07 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_LINKEUR_1d.parquet",
+   "sha256": "0892a108d080b52b5e1aedccfcb27bc2679f77ff819a8f6877d1254af1966503",
+   "bytes": 72376,
+   "rows": 2234,
+   "first": "2020-10-19 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_LINKEUR_1h.parquet",
+   "sha256": "64c9c5803958e0f9446a55e7675efd3c1480ce13147c559990820b97114ada1b",
+   "bytes": 1293988,
+   "rows": 53625,
+   "first": "2020-10-19 08:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_LINKUSD_1d.parquet",
+   "sha256": "386230414b1cdae59f03bcf5e942e89ad9d47fe76d6918bf016efb6c07e58a89",
+   "bytes": 73505,
+   "rows": 2234,
+   "first": "2020-10-19 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_LITEUR_1d.parquet",
+   "sha256": "e9012335f3e06957ab717a2f126d29e8b300cf4aeaf21b182297ce6db581dbca",
+   "bytes": 9822,
+   "rows": 312,
+   "first": "2026-01-23 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_LTCEUR_1d.parquet",
+   "sha256": "481b0ee8b56fd8705eb1a4d070e60043fac77bcb429219305f1e9ed4624b4342",
+   "bytes": 118580,
+   "rows": 3455,
+   "first": "2017-06-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_LTCUSD_1d.parquet",
+   "sha256": "fdc0aecf7e6366c6fedec85fd1f37b5cdcaf12dee5386965c91095529377ebe2",
+   "bytes": 119288,
+   "rows": 3455,
+   "first": "2017-06-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_MANAEUR_1d.parquet",
+   "sha256": "8cb691ced092b16d1376b3bbd9884e94535e9547f323481490834e7440500069",
+   "bytes": 28476,
+   "rows": 1642,
+   "first": "2022-06-03 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_MEGAEUR_1d.parquet",
+   "sha256": "bd0a96a46e65fc86ead416657901c8d57c97be4744ffefeb308f20bbdb20e211",
+   "bytes": 9314,
+   "rows": 202,
+   "first": "2026-05-13 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_MEWEUR_1d.parquet",
+   "sha256": "40713ebc6ca62d4f26d555e5cfbd0dd5579b0782a3daace067f5ffe637572883",
+   "bytes": 33383,
+   "rows": 771,
+   "first": "2024-10-21 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_MNTEUR_1d.parquet",
+   "sha256": "8088c0f6dc5a5bd70f2a2669a722f7fc74cb1b25c1d64fa2ad908d8225ce22bf",
+   "bytes": 6417,
+   "rows": 257,
+   "first": "2026-03-19 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_MONEUR_1d.parquet",
+   "sha256": "583781f4af16fb8cfc9cf7577ce138d5a7e82664346a0c108216e95fda965560",
+   "bytes": 9584,
+   "rows": 350,
+   "first": "2025-12-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_MOODENGEUR_1d.parquet",
+   "sha256": "b2a37c405d332519dde5fc9d53f6fbe24152077170b34f094d7f7d2e4f5e412c",
+   "bytes": 13080,
+   "rows": 463,
+   "first": "2025-08-25 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_MORPHOEUR_1d.parquet",
+   "sha256": "49ad752010c4de596e82543398ef844020bd9ce026f0a28afab8f264e0eded50",
+   "bytes": 8784,
+   "rows": 98,
+   "first": "2026-08-25 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_NEAREUR_1d.parquet",
+   "sha256": "064ae38b85d29e61baaa38a101826909667e2de7c03c8818725639a6431f5bf3",
+   "bytes": 48602,
+   "rows": 1552,
+   "first": "2022-09-01 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ONDOEUR_1d.parquet",
+   "sha256": "54e70a2332c19ea0c0af04d0b0563e6712667a26548f71ac4d694793d3225fa5",
+   "bytes": 36398,
+   "rows": 911,
+   "first": "2024-06-03 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_OPEUR_1d.parquet",
+   "sha256": "5a24947b475d32ffd9f5a9d1a5674ed73313ae6ffd3a73b2f2f8a22cd3b24f6f",
+   "bytes": 32323,
+   "rows": 728,
+   "first": "2024-12-03 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ORCAEUR_1d.parquet",
+   "sha256": "9fe6f58171decab240f3df38df4a7d2ba43a46b068763a0e3dbc092a6fed0656",
+   "bytes": 7779,
+   "rows": 187,
+   "first": "2026-05-28 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_PAXGEUR_1d.parquet",
+   "sha256": "88ff86b3aa22a7de1287ebfdde4c37e0d670aff6814a55325bd6939eaff638c8",
+   "bytes": 7986,
+   "rows": 257,
+   "first": "2026-03-19 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_PENGUEUR_1d.parquet",
+   "sha256": "8dc8c688e96c50998949a5b2bd4c0ce615f5dd843979061eb250ee621aa957c4",
+   "bytes": 27235,
+   "rows": 532,
+   "first": "2025-06-17 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_PEPEEUR_1d.parquet",
+   "sha256": "1b8a744107e83759475bca643017eab59c3a9795cc0fed5e75e539ab8d4b935d",
+   "bytes": 39558,
+   "rows": 1028,
+   "first": "2024-02-07 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_PNUTEUR_1d.parquet",
+   "sha256": "9e860ce184911e5ca79031e04b668d9f41f90ec914a71604dd5f39f012293494",
+   "bytes": 22771,
+   "rows": 532,
+   "first": "2025-06-17 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_POLEUR_1d.parquet",
+   "sha256": "4ff6d6015bf59ff597a591e2f5301586dec5f81680f58e36ad6c870464c21158",
+   "bytes": 23700,
+   "rows": 470,
+   "first": "2025-08-18 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_POPCATEUR_1d.parquet",
+   "sha256": "9aa281e88fe47fa6e01005657da23837bb5595ecf4b239fafc50771d52b04873",
+   "bytes": 28271,
+   "rows": 687,
+   "first": "2025-01-13 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_PYTHEUR_1d.parquet",
+   "sha256": "bd4d56689432b0fca3dc4d9104b1cfd948f2e974e0b4ca293ba7925a1cf3ce77",
+   "bytes": 30920,
+   "rows": 931,
+   "first": "2024-05-14 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_QNTEUR_1d.parquet",
+   "sha256": "02e4e7451fde4b1290b085b63bd352468685577b3902bc0200985ed0d5edf25a",
+   "bytes": 9989,
+   "rows": 222,
+   "first": "2026-04-23 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_RAYEUR_1d.parquet",
+   "sha256": "3c555cfed57fdfaa59eb3dec70f8e571c91a742aa5c10796a762ceed5576ede9",
+   "bytes": 7141,
+   "rows": 187,
+   "first": "2026-05-28 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_REEUR_1d.parquet",
+   "sha256": "cbd4154901710044211a856b9be375f11e53ae60cabc5f4ef7d8a9df70f310b6",
+   "bytes": 8709,
+   "rows": 166,
+   "first": "2026-06-18 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_RENDEREUR_1d.parquet",
+   "sha256": "d79a3be0d8d62a9006b80d52aba8b39a96bf267b5c77b24a3d028d22f85100e6",
+   "bytes": 6258,
+   "rows": 47,
+   "first": "2026-10-15 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_RLUSDEUR_1d.parquet",
+   "sha256": "bf73c91ebf302dad791582d1f7a449fea29cc62e6fafc553283ce844fc3a7dfe",
+   "bytes": 31169,
+   "rows": 733,
+   "first": "2024-11-28 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SANDEUR_1d.parquet",
+   "sha256": "b5acfe2c33e33824a855825a6847016598186a528a5caa28bc1a3b522ed960da",
+   "bytes": 85769,
+   "rows": 1902,
+   "first": "2021-09-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SEIEUR_1d.parquet",
+   "sha256": "e42a3ba7d0019c9431ffb0caca9eb4a96a96cb7976fbdc5b920c00c3ef11063f",
+   "bytes": 30001,
+   "rows": 728,
+   "first": "2024-12-03 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SENTEUR_1d.parquet",
+   "sha256": "c303bb944f6415b75456cbd4dcfdf46b150ef037e6c7243ca2923dceb72b212a",
+   "bytes": 5544,
+   "rows": 27,
+   "first": "2026-11-04 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SEUR_1d.parquet",
+   "sha256": "5b797afaa21252916164833f339378d9ffd607669fb81ec1d48c02bc34ade370",
+   "bytes": 11465,
+   "rows": 310,
+   "first": "2026-01-25 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SHIBEUR_1d.parquet",
+   "sha256": "584fa72819f82ee9b497ce507f553637ce87d07b5c79323d431b7f352b65d6d3",
+   "bytes": 59339,
+   "rows": 1820,
+   "first": "2021-12-07 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SHIBEUR_1h.parquet",
+   "sha256": "0c9ad01c3c2edec0e195de05aacd0b73a5560826fa74ac4aa9c5457eabc615a3",
+   "bytes": 820799,
+   "rows": 43682,
+   "first": "2021-12-07 15:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SKREUR_1d.parquet",
+   "sha256": "9b45befea1c49d0eb2ae5002e3b2adce32801093c6497b000a0c2911fad2c4f9",
+   "bytes": 10659,
+   "rows": 222,
+   "first": "2026-04-23 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SKYEUR_1d.parquet",
+   "sha256": "030bcb260eff4edf57ef43a33276d861054b3b995da530465b164067dad949fa",
+   "bytes": 5993,
+   "rows": 48,
+   "first": "2026-10-14 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SNXEUR_1d.parquet",
+   "sha256": "c768fabea16fbfd457c301cf1a77c5e70237f0d76e595c9e31dea0994f12df0b",
+   "bytes": 90933,
+   "rows": 2035,
+   "first": "2021-05-06 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SOLEUR_1d.parquet",
+   "sha256": "ae90c12a51f3203af2670b94e22858c2ed53b70281364199014ecb76358d2eb5",
+   "bytes": 61195,
+   "rows": 1566,
+   "first": "2022-08-18 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SOLUSD_1d.parquet",
+   "sha256": "37550fe64c7eb13db974cebc5c1cc036f4afd6901174c839b1bfa10a4dcea47f",
+   "bytes": 61523,
+   "rows": 1566,
+   "first": "2022-08-18 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_STRKEUR_1d.parquet",
+   "sha256": "624d88ee7ce810d827626caacda4d39ddd2ac140951a40bebf3bce73b39d1a1b",
+   "bytes": 26214,
+   "rows": 862,
+   "first": "2024-07-22 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SUIEUR_1d.parquet",
+   "sha256": "8a557840d46deca35f0b13fe6a8eee7a26af811310403830352ddc2d7b93ac2c",
+   "bytes": 45492,
+   "rows": 1306,
+   "first": "2023-05-05 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_SYRUPEUR_1d.parquet",
+   "sha256": "28e3329d7128a8461095ab96cfa1b4c5fd8073da7595eafae47ba8372df752c0",
+   "bytes": 24587,
+   "rows": 687,
+   "first": "2025-01-13 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_TAOEUR_1d.parquet",
+   "sha256": "1b1d2c19b9f617eb2eb389821737b64a1b54cd45092c8fb0eda945abb1564c18",
+   "bytes": 13517,
+   "rows": 314,
+   "first": "2026-01-21 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_TRACEUR_1d.parquet",
+   "sha256": "a484f1b407047b6959a153c73a3b1ce4e54cee643fd0925e797874124fa4f50a",
+   "bytes": 36108,
+   "rows": 1084,
+   "first": "2023-12-13 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_TRUMPEUR_1d.parquet",
+   "sha256": "a5603200a74e38e487f94636dbe949bed5a5c14e74251a7ef103566f0282277e",
+   "bytes": 26252,
+   "rows": 679,
+   "first": "2025-01-21 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_TRXEUR_1d.parquet",
+   "sha256": "9236f86601db8f48258aa3444136a61e4a46019922628472f52350a922c43a9c",
+   "bytes": 16605,
+   "rows": 294,
+   "first": "2026-02-10 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_UNIEUR_1d.parquet",
+   "sha256": "1c9f74b514fdf613e64538f6fae0f1369726f8808e1df1f4c27d5924c9dde6d8",
+   "bytes": 95707,
+   "rows": 2037,
+   "first": "2021-05-04 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_UNIEUR_1h.parquet",
+   "sha256": "f7c20c0de44539fa91310e87bd6837456ccdcaceac2abaf33e03cca1db490e40",
+   "bytes": 2239484,
+   "rows": 48893,
+   "first": "2021-05-04 12:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_USDCEUR_1d.parquet",
+   "sha256": "6158274c3e6ddbf292150cb1c8c442efb2d715b63cf6c9d3fd81b280c006327a",
+   "bytes": 105898,
+   "rows": 2234,
+   "first": "2020-10-19 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_USDCEUR_1h.parquet",
+   "sha256": "9a713dd6e6a099117d943238312564e7c20377db75273bb6d411eb31e84807e3",
+   "bytes": 1600201,
+   "rows": 53624,
+   "first": "2020-10-19 09:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_USDTEUR_1d.parquet",
+   "sha256": "16a8a8859451c0599f09796957579128c94169cb28fc92730129f6a80db63261",
+   "bytes": 88284,
+   "rows": 2000,
+   "first": "2021-06-10 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_USDTEUR_1h.parquet",
+   "sha256": "e08e12450a9b96f73f62123f95f04ea692a4d5ed94fea9f7a9ed7ced6c2a1080",
+   "bytes": 1468915,
+   "rows": 48005,
+   "first": "2021-06-10 12:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_VIRTUALEUR_1d.parquet",
+   "sha256": "1f210cdedb91a3067c0ad41feb1008a0aee5c2b45cc93039db87a924f4252d61",
+   "bytes": 19547,
+   "rows": 463,
+   "first": "2025-08-25 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_VVVEUR_1d.parquet",
+   "sha256": "6da095cb69c31bdce4a3c998d648932b6ffbf6636a4f7987ecab9a9f4a33fdcd",
+   "bytes": 10366,
+   "rows": 187,
+   "first": "2026-05-28 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_WECANEUR_1d.parquet",
+   "sha256": "f32ea12dcfc122720d0b97c2b33c44822fc8e0767f94cd83705fc79073a6d473",
+   "bytes": 29290,
+   "rows": 1084,
+   "first": "2023-12-13 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_WEUR_1d.parquet",
+   "sha256": "ccc0f29d8e48346f030f85f8322d04656dc9f7ade2e6184d3b2d70c826632e01",
+   "bytes": 10234,
+   "rows": 187,
+   "first": "2026-05-28 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_WIFEUR_1d.parquet",
+   "sha256": "bd9d8eea9420b3df3dcfe3b5ddb2439ad83dfde655b7ebd7b73021c45e850439",
+   "bytes": 35794,
+   "rows": 931,
+   "first": "2024-05-14 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_WLDEUR_1d.parquet",
+   "sha256": "53f6446ca64d79c2bf8dd3ecd2bd15fb449e02fd48e20d927778156d7832bd82",
+   "bytes": 9570,
+   "rows": 124,
+   "first": "2026-07-30 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_WLFIEUR_1d.parquet",
+   "sha256": "401e2fde0e028db9d9e81a62c94fdef4e07f92ecc04455260176e22718ff181d",
+   "bytes": 16989,
+   "rows": 371,
+   "first": "2025-11-25 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_XCNEUR_1d.parquet",
+   "sha256": "ac551f381e1318241899bd187707a40a56506dcda5685e4dd8f1b063de4e033a",
+   "bytes": 12964,
+   "rows": 463,
+   "first": "2025-08-25 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_XDCEUR_1d.parquet",
+   "sha256": "a56211d6289653b743e7e2caea8ce2af6981e159bb58131a80feba42afb73eb8",
+   "bytes": 42284,
+   "rows": 848,
+   "first": "2024-08-05 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_XLMEUR_1d.parquet",
+   "sha256": "359feb3ceac9da3c9d929292eddeac82dc734ba53904141df6c8709a296849a5",
+   "bytes": 116211,
+   "rows": 2378,
+   "first": "2020-05-28 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_XLMEUR_1h.parquet",
+   "sha256": "5ad626bbe991c822371998c0cc8e951548e2e1f90141a08c020aa4030cfde5fd",
+   "bytes": 1886583,
+   "rows": 57081,
+   "first": "2020-05-28 08:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_XPLEUR_1d.parquet",
+   "sha256": "cdba9ba144de3152bde2854c18c29e209ba2962a4a17b716721e1ff97e3e5181",
+   "bytes": 20877,
+   "rows": 399,
+   "first": "2025-10-28 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_XRPEUR_1d.parquet",
+   "sha256": "b6a444aad1131fe55b7e1d64885807bd648b040523feb8276d0b911853573054",
+   "bytes": 174210,
+   "rows": 3619,
+   "first": "2017-01-03 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_XRPUSD_1d.parquet",
+   "sha256": "1f07e6a024d4e557ede3cb23eeadbe9e27f2fdcb5d30cb904083398d42c315eb",
+   "bytes": 174624,
+   "rows": 3637,
+   "first": "2016-12-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_XTZEUR_1d.parquet",
+   "sha256": "ab2337b728e1461ec9e6941c35ec99e138d3b40671bdd67e2ef5239763ba1102",
+   "bytes": 10750,
+   "rows": 257,
+   "first": "2026-03-19 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ZECEUR_1d.parquet",
+   "sha256": "aafe5220bfb60b03051b789e1237866e80578ed2b578dcc04252941cd093b87e",
+   "bytes": 6768,
+   "rows": 257,
+   "first": "2026-03-19 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ZKEUR_1d.parquet",
+   "sha256": "a75538139387ceab7c5c8e8272d2037abf849c4554dd510df5c2cbeda0291ed0",
+   "bytes": 5221,
+   "rows": 187,
+   "first": "2026-05-28 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ZORAEUR_1d.parquet",
+   "sha256": "41d2e9c4388f911305655a4423ad18ce438c7dde4ffbd28061209d1ac1ee02e1",
+   "bytes": 15837,
+   "rows": 350,
+   "first": "2025-12-16 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ZROEUR_1d.parquet",
+   "sha256": "125f7e207124bf4228b91beddfdf3a17346866e4fae99ea6f5616fb36cdd383c",
+   "bytes": 9063,
+   "rows": 222,
+   "first": "2026-04-23 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/bitstamp/bitstamp_ZRXEUR_1d.parquet",
+   "sha256": "bcca241bf8a6abbc3535236e14ca540413e3b51ea0c687919a946a99c1576cd2",
+   "bytes": 94448,
+   "rows": 2112,
+   "first": "2021-02-18 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fees/firi_priser.txt",
+   "sha256": "9a705734de51828471c7f348c471a73d80285bdef612ae6f0dc5c58f56b36975",
+   "bytes": 8631
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fees/firi_priser_en.txt",
+   "sha256": "7fae4607bc5de5fa832fbec502fc2a51b0a93122314fbc2a24ba106968adef5b",
+   "bytes": 10136
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fees/kraken_assetpairs_fee_tiers.txt",
+   "sha256": "9ac026c6549856780009b811e56e7082c826df0ceade6aad3e473b9d8c7b2d09",
+   "bytes": 1710
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fees/kraken_fee_schedule.txt",
+   "sha256": "e6d40db306647dc9b16998ca313bcdda75067d8cd96f9c0276e060ee66f75fb0",
+   "bytes": 11899
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fees/kraken_support_fee_schedule.txt",
+   "sha256": "8c0bdf2d01bd8f8e738b7154ba75a509ce75269e49d1dfcdb7b323f3e67d163d",
+   "bytes": 32472
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fees/kraken_support_trading_fees.txt",
+   "sha256": "0f597609b3595dab7e5c7be59c5fc9711f1e485c33355a354c53f3599fec37af",
+   "bytes": 5213
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/firi/firi_ADANOK_trades_last1000_snap20261201.parquet",
+   "sha256": "abb8cd2f6a5fbc9c38b0d93cd827c43808206a6f013291a6e693a7f880a7d227",
+   "bytes": 24613,
+   "rows": 1000,
+   "first": "2026-08-27 13:13:30.687000+00:00",
+   "last": "2026-12-01 14:00:28.851000+00:00",
+   "columns": [
+    "type",
+    "amount",
+    "price",
+    "total"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/firi/firi_BTCNOK_trades_last1000_snap20261201.parquet",
+   "sha256": "e8c2a5d7f6f90b9275649f4740c6e2a140fa2a4bfbb1f8220ee033417e908c81",
+   "bytes": 23903,
+   "rows": 1000,
+   "first": "2026-11-21 10:56:22.617000+00:00",
+   "last": "2026-12-01 17:40:00.883000+00:00",
+   "columns": [
+    "type",
+    "amount",
+    "price",
+    "total"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/firi/firi_ETHNOK_trades_last1000_snap20261201.parquet",
+   "sha256": "3b484984e39078f1ffb9f34875e7205711b48a8b4f5d2e831677af57e14d410d",
+   "bytes": 28266,
+   "rows": 1000,
+   "first": "2026-09-24 19:26:03.399000+00:00",
+   "last": "2026-11-30 15:31:14.649000+00:00",
+   "columns": [
+    "type",
+    "amount",
+    "price",
+    "total"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/firi/firi_SOLNOK_trades_last1000_snap20261201.parquet",
+   "sha256": "04db8e81d557a730005077eb525a3fde9b8ce49cc2a3017463d22ab2a9704df4",
+   "bytes": 26210,
+   "rows": 1000,
+   "first": "2026-10-29 20:01:52.337000+00:00",
+   "last": "2026-12-01 13:46:02.238000+00:00",
+   "columns": [
+    "type",
+    "amount",
+    "price",
+    "total"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/firi/firi_USDCNOK_trades_last1000_snap20261201.parquet",
+   "sha256": "5b5db1e6df99af255c5b73fde7337e4551ce2c69ccfe3d307233c86cc9d9f319",
+   "bytes": 25073,
+   "rows": 1000,
+   "first": "2026-07-07 11:40:41.282000+00:00",
+   "last": "2026-11-30 09:52:27.913000+00:00",
+   "columns": [
+    "type",
+    "amount",
+    "price",
+    "total"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/firi/firi_XRPNOK_trades_last1000_snap20261201.parquet",
+   "sha256": "a68a4715aa0c1ba2f44e13f0280e4203a3df9d28933bfbd5b33b4c08a7e342f1",
+   "bytes": 24758,
+   "rows": 1000,
+   "first": "2026-10-28 01:42:32.925000+00:00",
+   "last": "2026-12-01 15:00:53.978000+00:00",
+   "columns": [
+    "type",
+    "amount",
+    "price",
+    "total"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fx/ecb_EURCHF_daily.parquet",
+   "sha256": "89031aa018399bb291a1ca0369f16b5c5ba5b8dac9605b73cea1f9acd09fb230",
+   "bytes": 82995,
+   "rows": 7210,
+   "first": "1999-01-04 00:00:00+00:00",
+   "last": "2026-12-01 00:00:00+00:00",
+   "columns": [
+    "per_eur"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fx/ecb_EURDKK_daily.parquet",
+   "sha256": "413c7fe6f523e9ada5d02c058618151a81ea407c19d5e0e61e51c5fe3058021f",
+   "bytes": 70878,
+   "rows": 7210,
+   "first": "1999-01-04 00:00:00+00:00",
+   "last": "2026-12-01 00:00:00+00:00",
+   "columns": [
+    "per_eur"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fx/ecb_EURGBP_daily.parquet",
+   "sha256": "7e360a1c2904d5d2cb0d54828e3a634fe2b577b8a1431af267a5a9af9c29b2c8",
+   "bytes": 87562,
+   "rows": 7210,
+   "first": "1999-01-04 00:00:00+00:00",
+   "last": "2026-12-01 00:00:00+00:00",
+   "columns": [
+    "per_eur"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fx/ecb_EURNOK_daily.parquet",
+   "sha256": "9e1871c4fe8c59a5b5527d8abbbb8fd40333752fad7d9452e5eddd4dd07172ef",
+   "bytes": 86881,
+   "rows": 7210,
+   "first": "1999-01-04 00:00:00+00:00",
+   "last": "2026-12-01 00:00:00+00:00",
+   "columns": [
+    "per_eur"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fx/ecb_EURSEK_daily.parquet",
+   "sha256": "2efe3bb1ee733a60c13c1ef31290c7ab882e2c20f39b5fc873a7e455589665d8",
+   "bytes": 92798,
+   "rows": 7210,
+   "first": "1999-01-04 00:00:00+00:00",
+   "last": "2026-12-01 00:00:00+00:00",
+   "columns": [
+    "per_eur"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fx/ecb_EURUSD_daily.parquet",
+   "sha256": "c2ef6fa34f92689b98831694d0b3a94d2a9f8920a58d9c145ab4db1d188385b9",
+   "bytes": 83531,
+   "rows": 7210,
+   "first": "1999-01-04 00:00:00+00:00",
+   "last": "2026-12-01 00:00:00+00:00",
+   "columns": [
+    "per_eur"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fx/norges_bank_CHFNOK_daily.parquet",
+   "sha256": "a87dc037c8a12fc716f9e9a8691cb1b363ffab89e53e0d252b1604ac10bbc418",
+   "bytes": 111490,
+   "rows": 9302,
+   "first": "1990-01-02 00:00:00+00:00",
+   "last": "2026-12-01 00:00:00+00:00",
+   "columns": [
+    "nok_per_unit"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fx/norges_bank_DKKNOK_daily.parquet",
+   "sha256": "02c94d44a342445c8b177815925cb70d33670ccd944fea0afe317205279d58a0",
+   "bytes": 99769,
+   "rows": 9302,
+   "first": "1990-01-02 00:00:00+00:00",
+   "last": "2026-12-01 00:00:00+00:00",
+   "columns": [
+    "nok_per_unit"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fx/norges_bank_EURNOK_daily.parquet",
+   "sha256": "ee6dd44d3b9cd57c84d8de53b100428dba0f8dcf120d616ae260f79b3863ad88",
+   "bytes": 84736,
+   "rows": 7032,
+   "first": "1999-01-04 00:00:00+00:00",
+   "last": "2026-12-01 00:00:00+00:00",
+   "columns": [
+    "nok_per_unit"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fx/norges_bank_GBPNOK_daily.parquet",
+   "sha256": "7925ae2c106299ff867657587ea8a809661e81ba910ed9f12eb933eaffa4049b",
+   "bytes": 115273,
+   "rows": 9302,
+   "first": "1990-01-02 00:00:00+00:00",
+   "last": "2026-12-01 00:00:00+00:00",
+   "columns": [
+    "nok_per_unit"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fx/norges_bank_SEKNOK_daily.parquet",
+   "sha256": "8c34d1f4258e07a8955db2bf7e4554550b63dcd885b88b6c04654b00aaffa8d1",
+   "bytes": 96816,
+   "rows": 9302,
+   "first": "1990-01-02 00:00:00+00:00",
+   "last": "2026-12-01 00:00:00+00:00",
+   "columns": [
+    "nok_per_unit"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/fx/norges_bank_USDNOK_daily.parquet",
+   "sha256": "362218dfb5a3f3214cae77fecdecd05e1bedbbb499776aca2737ba34d24cbc5a",
+   "bytes": 126303,
+   "rows": 9302,
+   "first": "1990-01-02 00:00:00+00:00",
+   "last": "2026-12-01 00:00:00+00:00",
+   "columns": [
+    "nok_per_unit"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ADAEUR_15m_snap20261201.parquet",
+   "sha256": "cc9300d865d53f19467b00935403f657daccca8d53d47fb6624ff58e1df83699",
+   "bytes": 45140,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ADAEUR_1d_snap20261201.parquet",
+   "sha256": "638e61f9ded36753200908f203ef36b5d4b2841d263648b9fd0f99676fb5e51b",
+   "bytes": 48629,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ADAEUR_1h_snap20261201.parquet",
+   "sha256": "713625241e9d14a67e059fdf41922154540e01eee2cd8acadcf3b551c42428a0",
+   "bytes": 46780,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ADAEUR_1m_snap20261201.parquet",
+   "sha256": "b85d2fc3c9b9e914b25b9dec01a1df19a0a0f740fa7bdf9664bb11608725da21",
+   "bytes": 28607,
+   "rows": 720,
+   "first": "2026-12-01 05:56:00+00:00",
+   "last": "2026-12-01 17:55:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ADAUSD_15m_snap20261201.parquet",
+   "sha256": "cdcf29d0ec142d47f32c87c9dd1fd189ae2c44922a91f7d7a9b680a4a225481c",
+   "bytes": 45734,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ADAUSD_1d_snap20261201.parquet",
+   "sha256": "a5894f6cf298a12f6bfdc3fb5837f67d02007b9e9d4c8f615f9d23be8c510f6d",
+   "bytes": 48791,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ADAUSD_1h_snap20261201.parquet",
+   "sha256": "623b521a4ad6998279718cba2fab0499f08f1f4b5b6ccc0b588e1ca7db7e8b09",
+   "bytes": 47374,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ADAUSD_1m_snap20261201.parquet",
+   "sha256": "a0e1242aae38bd43db14d1cdaa1eac6d2cf6a70d5f5265fb6717fdcf4df94678",
+   "bytes": 37797,
+   "rows": 720,
+   "first": "2026-12-01 05:56:00+00:00",
+   "last": "2026-12-01 17:55:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_DOGEEUR_15m_snap20261201.parquet",
+   "sha256": "3e284af46f3fa3af6dd4966d423f867d6a2947659b7064de6d844432ed54eb71",
+   "bytes": 46103,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_DOGEEUR_1d_snap20261201.parquet",
+   "sha256": "ca3853b873d3a6adce74cf3cf3b1630ec096d02823a03c5019e88e8ab130963f",
+   "bytes": 48842,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_DOGEEUR_1h_snap20261201.parquet",
+   "sha256": "de68ef7fe73591372d693146ef9c60d21b9144faefb163c7443d0f82e9b50377",
+   "bytes": 47056,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_DOGEEUR_1m_snap20261201.parquet",
+   "sha256": "c7c13b55d4dbd718e491374524f3dfe743c3abd747593459009b3c2017f3331a",
+   "bytes": 28565,
+   "rows": 720,
+   "first": "2026-12-01 05:57:00+00:00",
+   "last": "2026-12-01 17:56:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_DOTEUR_15m_snap20261201.parquet",
+   "sha256": "5be6f488788681332efc6e3482747647747cd307e68c9234fd1e7d633a00b095",
+   "bytes": 32581,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_DOTEUR_1d_snap20261201.parquet",
+   "sha256": "b882fba2fa05bed64279f58b62e4144a390484fa5b827778c18ef2211cc75472",
+   "bytes": 42340,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_DOTEUR_1h_snap20261201.parquet",
+   "sha256": "f85085804719bfce7e9d0103ddb4880332d8ec61f0269070d3eea23c03ab43d2",
+   "bytes": 37094,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_DOTEUR_1m_snap20261201.parquet",
+   "sha256": "e1231d265ccac231ed605a79ae09e7dc545dbcdcd113ee8d9d61c5aeda0ed620",
+   "bytes": 16859,
+   "rows": 720,
+   "first": "2026-12-01 05:57:00+00:00",
+   "last": "2026-12-01 17:56:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ETHEUR_15m_snap20261201.parquet",
+   "sha256": "4793fde83015a7d66bd4827d4642ed2b5df659ed90eb483403fa764ceae33ab1",
+   "bytes": 29499,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ETHEUR_1d_snap20261201.parquet",
+   "sha256": "ed4fcdd1f3da054c7a2f5f2bcc556be41ed0c6f63a0e5be80c25f2a1ceeee901",
+   "bytes": 35132,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ETHEUR_1h_snap20261201.parquet",
+   "sha256": "698a04d72d7436d23f65a07a2e5a0feaecb6d22ea67f27da78d6e49166a380c0",
+   "bytes": 31706,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ETHEUR_1m_snap20261201.parquet",
+   "sha256": "e0f796b5686ca050dd376a28063a88261bd366ab28a98e9eda89bfca4c16783c",
+   "bytes": 27218,
+   "rows": 720,
+   "first": "2026-12-01 05:56:00+00:00",
+   "last": "2026-12-01 17:55:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ETHUSD_15m_snap20261201.parquet",
+   "sha256": "990b64e3c7facaba7b45d524316ca80e42de9648e29294dd4f1f913c7291309c",
+   "bytes": 30163,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ETHUSD_1d_snap20261201.parquet",
+   "sha256": "10f5479d324fcae348d7bee39107696914835f8174c43037957fcf06e033e859",
+   "bytes": 35642,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ETHUSD_1h_snap20261201.parquet",
+   "sha256": "c03eba4e36481621f3ad0a7667c035af031693efc696bfb054bf4a87f8c85d26",
+   "bytes": 32941,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ETHUSD_1m_snap20261201.parquet",
+   "sha256": "08eafbf49592decc31eebc6c654765be1d23dcfad153f74ff1a16d68f1e77022",
+   "bytes": 27985,
+   "rows": 720,
+   "first": "2026-12-01 05:56:00+00:00",
+   "last": "2026-12-01 17:55:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ETHXBT_15m_snap20261201.parquet",
+   "sha256": "1011b075bfb997461ec5876ffe27d11999f73b0f7850e9092ab2dae6b15de40d",
+   "bytes": 31631,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ETHXBT_1d_snap20261201.parquet",
+   "sha256": "45831fa8100cfaa3bcac4f6db031c5d888a7b4186edbb5217801c40cd206ac3d",
+   "bytes": 45538,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ETHXBT_1h_snap20261201.parquet",
+   "sha256": "ab04d851932268ff35868f134ad53f08c941be1186583f28cb082bde6f3343fe",
+   "bytes": 39613,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_ETHXBT_1m_snap20261201.parquet",
+   "sha256": "84abc7a809a9af1df3757d8a8d6f91ca13ea160316998c6f9a5c90cecaa6cce2",
+   "bytes": 16582,
+   "rows": 720,
+   "first": "2026-12-01 05:57:00+00:00",
+   "last": "2026-12-01 17:56:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_EURUSD_15m_snap20261201.parquet",
+   "sha256": "60e3ff58010e93d757785a9dcc838f80aa5b0af3c7fe20252a4660f736a23240",
+   "bytes": 37305,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_EURUSD_1d_snap20261201.parquet",
+   "sha256": "b3f251550f51e0343ba60097230da30e3113cf009a5421cf87b8382364cf6978",
+   "bytes": 46438,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_EURUSD_1h_snap20261201.parquet",
+   "sha256": "a9393b0d6826f122ae9fa2f09dfa21d0f87a1f21add30d7c4718182d9509a433",
+   "bytes": 43475,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_EURUSD_1m_snap20261201.parquet",
+   "sha256": "bc037894a9f8229fcbf74b1afea3f9b8916fd8772306656c0b6bb86aec7349fb",
+   "bytes": 32671,
+   "rows": 720,
+   "first": "2026-12-01 05:57:00+00:00",
+   "last": "2026-12-01 17:56:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_LINKEUR_15m_snap20261201.parquet",
+   "sha256": "ba90349a34d847104371ce10571af01ea06eeade78fbcc3398bbcf34e0a973c4",
+   "bytes": 45032,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_LINKEUR_1d_snap20261201.parquet",
+   "sha256": "3687ea09003c573570fc9fe380b44a0a493a85947285d4e9a0632d34ade524bc",
+   "bytes": 47707,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_LINKEUR_1h_snap20261201.parquet",
+   "sha256": "a59c35cb64859c27de8444c1ee02ff5998aa9ab034f6484ba71a79c29e209e83",
+   "bytes": 46260,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_LINKEUR_1m_snap20261201.parquet",
+   "sha256": "f38f889420d9e96db1885b5ddd891b86b07e075853dca025d6c20c41971f81a7",
+   "bytes": 33684,
+   "rows": 720,
+   "first": "2026-12-01 05:57:00+00:00",
+   "last": "2026-12-01 17:56:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_LTCEUR_15m_snap20261201.parquet",
+   "sha256": "40767c5f79fc3a499c4f181b7a16fa128d8393bf380cc9eeae42750ee44124e1",
+   "bytes": 24281,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_LTCEUR_1d_snap20261201.parquet",
+   "sha256": "bb6d59d0f5d7356adadadd3ea439287062f4afd1aef232e25713654f374a1123",
+   "bytes": 32816,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_LTCEUR_1h_snap20261201.parquet",
+   "sha256": "4ca7ce59d0b3b8d21ec7e95679fa99ae7c4fa38e73162261cf53ae3a69fc6801",
+   "bytes": 28293,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_LTCEUR_1m_snap20261201.parquet",
+   "sha256": "a3d006bf0cea81dc66a5a3ad7c78cfec62049f9cfc650a1f62d1d3c84b492d25",
+   "bytes": 18942,
+   "rows": 720,
+   "first": "2026-12-01 05:56:00+00:00",
+   "last": "2026-12-01 17:55:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_SOLEUR_15m_snap20261201.parquet",
+   "sha256": "08299b1f644805770042bc047dfec08c721b42a8f0dbad4247647336a02da37e",
+   "bytes": 25373,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_SOLEUR_1d_snap20261201.parquet",
+   "sha256": "712fb2683ca3fb529f2c9f3d8c8067a87018abb45d3a2714feaf40e2dfd3b498",
+   "bytes": 33290,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_SOLEUR_1h_snap20261201.parquet",
+   "sha256": "d1a18a048ffdc2e1b04ecb6a6f530f28a775d7489683ce88ea3de9be64dfc260",
+   "bytes": 29456,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_SOLEUR_1m_snap20261201.parquet",
+   "sha256": "26142866337eb69d60b5eb6263f5d35a8415dc33271744c86eaf53ce65b1bed7",
+   "bytes": 20378,
+   "rows": 720,
+   "first": "2026-12-01 05:56:00+00:00",
+   "last": "2026-12-01 17:55:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_SOLUSD_15m_snap20261201.parquet",
+   "sha256": "2aa498d1af92dcf1f482947797022eafe5e5afec612e07c91866298455bade06",
+   "bytes": 25974,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_SOLUSD_1d_snap20261201.parquet",
+   "sha256": "9a7ed7ff01ea123008cc79b0d57748c9ba53814afa79632027997a74dce1c76d",
+   "bytes": 33491,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_SOLUSD_1h_snap20261201.parquet",
+   "sha256": "5406c2da15767a741bb827fd30dbe6ca00d4c7a5519c32f42214f812b66ff7e4",
+   "bytes": 30225,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_SOLUSD_1m_snap20261201.parquet",
+   "sha256": "0bc386d152fa7bc51cea1d13119058387b54a3eeb28a7a43da32f5ada4cac2f1",
+   "bytes": 20908,
+   "rows": 720,
+   "first": "2026-12-01 05:56:00+00:00",
+   "last": "2026-12-01 17:55:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_USDCEUR_15m_snap20261201.parquet",
+   "sha256": "461d2fff64a39f4e09aaea92b674e470cb00eebbf1fdbffb13fa3f4bf6c0dedd",
+   "bytes": 23288,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_USDCEUR_1d_snap20261201.parquet",
+   "sha256": "32360e5b8619b27982d54b9e2f1e76781868e837f5b10baf7c16d88521d5d4e7",
+   "bytes": 35844,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_USDCEUR_1h_snap20261201.parquet",
+   "sha256": "25727e00508a010dddc1695e9bb296ddc2ac480d43cfd8ef7579f1990ca38c65",
+   "bytes": 28660,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_USDCEUR_1m_snap20261201.parquet",
+   "sha256": "ffca3bcbe73dbc64ee01f78d64730732ff30f89585c0b532e2a5f8b3e8f258d5",
+   "bytes": 20604,
+   "rows": 720,
+   "first": "2026-12-01 05:57:00+00:00",
+   "last": "2026-12-01 17:56:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_USDTEUR_15m_snap20261201.parquet",
+   "sha256": "801432239903dda17d45ec1d4e12149b3f41bc79228dbf824f8729910fc878ce",
+   "bytes": 22982,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_USDTEUR_1d_snap20261201.parquet",
+   "sha256": "e5806696f2de9f23a0807ccccb9ecb947fb224658898fba1e04203aaad618a29",
+   "bytes": 35789,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_USDTEUR_1h_snap20261201.parquet",
+   "sha256": "80341ab387b408b1a59229fbedfb5493edf21cf5e96483de45e5e22e02cee74f",
+   "bytes": 28372,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_USDTEUR_1m_snap20261201.parquet",
+   "sha256": "5284cfd1a94b38ce83c6fb8cd9a86482507343b489b806e3f792d7a3fc6f52c4",
+   "bytes": 19967,
+   "rows": 720,
+   "first": "2026-12-01 05:57:00+00:00",
+   "last": "2026-12-01 17:56:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_USDTUSD_15m_snap20261201.parquet",
+   "sha256": "eccb230c17bf0f474c738816326c4aa910a478787f1d6fedf56ac8bed1eb1876",
+   "bytes": 22401,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_USDTUSD_1d_snap20261201.parquet",
+   "sha256": "19ad68a714b57d854090a48744db0afead5967ea96c41e22ce7b800d485b2df7",
+   "bytes": 29431,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_USDTUSD_1h_snap20261201.parquet",
+   "sha256": "f093ef0652335ea1a0807615e8b4e8ab5c23046d8672820688e84d8a42459e4e",
+   "bytes": 25219,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_USDTUSD_1m_snap20261201.parquet",
+   "sha256": "f03eaa4851542163dc17d8bf0bc61945682d68927b13dac5e0073a51488bb552",
+   "bytes": 19639,
+   "rows": 720,
+   "first": "2026-12-01 05:57:00+00:00",
+   "last": "2026-12-01 17:56:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XBTEUR_15m_snap20261201.parquet",
+   "sha256": "e977d6df3302bc002ed5a3d3442669a969976aa80997d9c76f7f61ee32297fe9",
+   "bytes": 31818,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XBTEUR_1d_snap20261201.parquet",
+   "sha256": "ab724bc203c5079e1e177cce0f1e3b79cec6e92eefdbecb24a0a120014369551",
+   "bytes": 34235,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XBTEUR_1h_snap20261201.parquet",
+   "sha256": "fbb1da88cf04cb1cdbb752428effeca138b69e7fbc5bae9383dd07e0748308dc",
+   "bytes": 32656,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XBTEUR_1m_snap20261201.parquet",
+   "sha256": "a6e6b3511ef6d2661f1c9b10e296dccac8f0d4ee2c5ff287bacf2b250c1712e8",
+   "bytes": 30000,
+   "rows": 720,
+   "first": "2026-12-01 05:56:00+00:00",
+   "last": "2026-12-01 17:55:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XBTUSDT_15m_snap20261201.parquet",
+   "sha256": "e634238da5a2f01961d3eab30b045eb3a39d8d4fa2007b9c74288d0d41f0528f",
+   "bytes": 31472,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XBTUSDT_1d_snap20261201.parquet",
+   "sha256": "d1a8e1977755a0ad873f8ba584757427c840af7b757aeb79984ef9716da5eceb",
+   "bytes": 34151,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XBTUSDT_1h_snap20261201.parquet",
+   "sha256": "5d54bac11bfbd128af1e166e7651f20050e0c15b14ade02a8120d44057ee42f9",
+   "bytes": 32331,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XBTUSDT_1m_snap20261201.parquet",
+   "sha256": "96141310bbef008f2f07236fe6a085285e22c667c01c0639b3978dfd506cf172",
+   "bytes": 27540,
+   "rows": 720,
+   "first": "2026-12-01 05:57:00+00:00",
+   "last": "2026-12-01 17:56:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XBTUSD_15m_snap20261201.parquet",
+   "sha256": "b54742d15b46825210053eeea19960d83a8ebbd598c987ea209e86fdec4725bc",
+   "bytes": 32406,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XBTUSD_1d_snap20261201.parquet",
+   "sha256": "7727e2a0285733d4b6cda248d3f92ff29d3e072582ae4085b300b2d7fa5b0ff3",
+   "bytes": 34672,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XBTUSD_1h_snap20261201.parquet",
+   "sha256": "bc7b51f40c42827bb81d6eb7308c7574873d86f227170236f15e6fdde3949ecd",
+   "bytes": 32990,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XBTUSD_1m_snap20261201.parquet",
+   "sha256": "713349e3aa3d3d7c7de8bf4f0c334c5df114277fe4d654526aeae96f4a5473ed",
+   "bytes": 30601,
+   "rows": 720,
+   "first": "2026-12-01 05:56:00+00:00",
+   "last": "2026-12-01 17:55:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XRPEUR_15m_snap20261201.parquet",
+   "sha256": "725a811f2931d58a9071c95a73820c9b065d4280866291ac5c24ffbf39bd3917",
+   "bytes": 43718,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XRPEUR_1d_snap20261201.parquet",
+   "sha256": "8c023b37f68224475c1a66a551535f46fd9a08b825156925fc6aa7d6c71a49ae",
+   "bytes": 48031,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XRPEUR_1h_snap20261201.parquet",
+   "sha256": "5a23521d48c38ef1bb12e7c294d190cc7143b6cc741e0e874cd068185f08c4f1",
+   "bytes": 45746,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XRPEUR_1m_snap20261201.parquet",
+   "sha256": "0e2756e9afba2929e2327c7dd88e730f617d01bb54267c2e886537f0a1d56d64",
+   "bytes": 32421,
+   "rows": 720,
+   "first": "2026-12-01 05:56:00+00:00",
+   "last": "2026-12-01 17:55:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XRPUSD_15m_snap20261201.parquet",
+   "sha256": "b1ca0614f8d83c1107e3bedd1bb796aed0be2757d9dc75459f1a6f4fe9af769c",
+   "bytes": 44287,
+   "rows": 720,
+   "first": "2026-11-24 05:45:00+00:00",
+   "last": "2026-12-01 17:30:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XRPUSD_1d_snap20261201.parquet",
+   "sha256": "ad408af62890e33b818cf48db8cff65ed4b83dd510a988b859d790cb366bb51e",
+   "bytes": 47881,
+   "rows": 720,
+   "first": "2024-12-11 00:00:00+00:00",
+   "last": "2026-11-30 00:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XRPUSD_1h_snap20261201.parquet",
+   "sha256": "f3fd97ada99aec6174c96b364e64856e5077fdca2ea8e1042a937076d8e2212b",
+   "bytes": 46358,
+   "rows": 720,
+   "first": "2026-11-01 17:00:00+00:00",
+   "last": "2026-12-01 16:00:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/kraken/kraken_XRPUSD_1m_snap20261201.parquet",
+   "sha256": "ce33039f76b989cdd694d036a682201e16bf24900eff9fc74962c2aaf4416109",
+   "bytes": 39572,
+   "rows": 720,
+   "first": "2026-12-01 05:56:00+00:00",
+   "last": "2026-12-01 17:55:00+00:00",
+   "columns": [
+    "open",
+    "high",
+    "low",
+    "close",
+    "vwap",
+    "volume",
+    "trades"
+   ]
+  },
+  {
+   "path": "data/nok_fx_firi_kraken/snapshots/orderbook_spread_depth_20261201T175608Z.json",
+   "sha256": "c417f8ffe141c8d7a229e684e9582efe3899e6c7da7e9bf9c62c177008685166",
+   "bytes": 21255
+  }
+ ],
+ "raw_files": [
+  {
+   "path": "data/raw/norges_bank/EXR_B_USD_EUR_GBP_SEK_DKK_CHF_NOK_SP_20261201T175601Z.csv.gz",
+   "sha256": "bd026d20339604f05829b02fd93bffc33770b282e897b0e9a1f7f01f23a1cf73",
+   "bytes": 310419
+  },
+  {
+   "path": "data/raw/ecb/EXR_D_NOK_USD_GBP_SEK_DKK_CHF_EUR_20261201T175601Z.csv.gz",
+   "sha256": "6db982e5a49ae6a3de48e4a67e91aa52857686584960ddd2ccd56567c14c2328",
+   "bytes": 235459
+  },
+  {
+   "path": "data/raw/firi/depth_ADANOK_20261201T175608Z.json.gz",
+   "sha256": "0d3f3b6ef47b5a7f75278d2aeb4df84cc5957eca96bc9cee622efccf886943a2",
+   "bytes": 2468
+  },
+  {
+   "path": "data/raw/firi/depth_ADANOK_20261201T175608Zb.json.gz",
+   "sha256": "d9dd6e488fdc356b63e9bd5ffc4bde12a02d4931c12eac693545772bbf9e75da",
+   "bytes": 2469
+  },
+  {
+   "path": "data/raw/firi/depth_BTCNOK_20261201T175608Z.json.gz",
+   "sha256": "5dfda584f982e9c8c20075e9656cf324f1d0f63e4d56b4deec4493792a8d2929",
+   "bytes": 6339
+  },
+  {
+   "path": "data/raw/firi/depth_BTCNOK_20261201T175608Zb.json.gz",
+   "sha256": "cda31d2aa9fe1bb1728adb98bc997d6228b84c262d8e6180ee0ab4ed69f340b7",
+   "bytes": 6342
+  },
+  {
+   "path": "data/raw/firi/depth_ETHNOK_20261201T175608Z.json.gz",
+   "sha256": "b5b2d3f037e2c904f552542ca77bafe6d8f4cf70a9ca227039ac2d22685e33e2",
+   "bytes": 2372
+  },
+  {
+   "path": "data/raw/firi/depth_ETHNOK_20261201T175608Zb.json.gz",
+   "sha256": "d7fd5ac4d30227ae7c625dbf9499129000cdc176e5fbc820d5bb525dc45dcc13",
+   "bytes": 2371
+  },
+  {
+   "path": "data/raw/firi/depth_SOLNOK_20261201T175608Z.json.gz",
+   "sha256": "7ad82de904119ae455369cb8a93069c5fc019be2ea68979d941c441e2c7a0b42",
+   "bytes": 2815
+  },
+  {
+   "path": "data/raw/firi/depth_SOLNOK_20261201T175608Zb.json.gz",
+   "sha256": "3679fffb0bb60e6e9aa5d32d53f7f9bccfbc65b8c04bffb0426fd210c142aa59",
+   "bytes": 2816
+  },
+  {
+   "path": "data/raw/firi/depth_USDCNOK_20261201T175608Z.json.gz",
+   "sha256": "c3257763b5861a4beaa3bbc764d26d04369ac5c663323930b5fc3bfbf7c57c97",
+   "bytes": 263
+  },
+  {
+   "path": "data/raw/firi/depth_USDCNOK_20261201T175608Zb.json.gz",
+   "sha256": "a24c0ada4d2b062c523a0984d8ced78127b9fd0208d8147b708996f508918b1c",
+   "bytes": 264
+  },
+  {
+   "path": "data/raw/firi/depth_XRPNOK_20261201T175608Z.json.gz",
+   "sha256": "921fb9d577c8790d92681c2ba8b57bb0f348550d4856e2aaf8026da3f5025eb6",
+   "bytes": 4779
+  },
+  {
+   "path": "data/raw/firi/depth_XRPNOK_20261201T175608Zb.json.gz",
+   "sha256": "6b574e951795e09800bbe20ccab6187495e5535d960f9d4b93c2d3b490206cbc",
+   "bytes": 4780
+  },
+  {
+   "path": "data/raw/firi/markets_20261201T175608Z.json.gz",
+   "sha256": "46094430e84ffea464d86772de449e6741ff4b29d817143ba652996b58dca900",
+   "bytes": 334
+  },
+  {
+   "path": "data/raw/firi/tickers_20261201T175608Z.json.gz",
+   "sha256": "a35237371934eb9185d3bf22c77618e30843349634563c6a701e19a3e1f806aa",
+   "bytes": 253
+  },
+  {
+   "path": "data/raw/kraken/assetpairs_20261201T175601Z.json.gz",
+   "sha256": "0d20a512dba831dc2662ab03ce9d33ecdcdeee5c669b2af5e34f1b8f483b8988",
+   "bytes": 33104
+  },
+  {
+   "path": "data/raw/kraken_ob/depth_ETHEUR_20261201T175608Z.json.gz",
+   "sha256": "3308be2536fad0e8574002d1524d5c39ca4577b39a5b1736075274d5596cf582",
+   "bytes": 8976
+  },
+  {
+   "path": "data/raw/kraken_ob/depth_ETHUSD_20261201T175608Z.json.gz",
+   "sha256": "57205859511e26dc57c40be0d4dcef956913e3ffb8ad71b42eb7170d4b4ba6d6",
+   "bytes": 8466
+  },
+  {
+   "path": "data/raw/kraken_ob/depth_SOLEUR_20261201T175608Z.json.gz",
+   "sha256": "064840b5adfc94ddcfd5bbd6b25d407eff36b5e65cd48f53f61feeff89a9ad82",
+   "bytes": 9413
+  },
+  {
+   "path": "data/raw/kraken_ob/depth_SOLUSD_20261201T175608Z.json.gz",
+   "sha256": "860b687c2c4aaed53518c791ebaf4cdf3b520e3ae7f620cdfc243d4d51ee55fc",
+   "bytes": 8802
+  },
+  {
+   "path": "data/raw/kraken_ob/depth_XBTEUR_20261201T175608Z.json.gz",
+   "sha256": "4747d4f5652efa64118b24bcd5f3d24dc54ead9fac7224b2003c3e46c8226707",
+   "bytes": 7803
+  },
+  {
+   "path": "data/raw/kraken_ob/depth_XBTUSD_20261201T175608Z.json.gz",
+   "sha256": "12c6989d0fa023fe91da39faa10117aeb98de4180b9f8604d6772f843e73e9a3",
+   "bytes": 7223
+  },
+  {
+   "path": "data/raw/kraken_ob/depth_XRPEUR_20261201T175608Z.json.gz",
+   "sha256": "aff0f8b042c611b25c2f242344495791d7e5b3e7fa30c575cc4b70b45a8253bb",
+   "bytes": 10335
+  },
+  {
+   "path": "data/raw/kraken_ob/depth_XRPUSD_20261201T175608Z.json.gz",
+   "sha256": "f7193c5d25f54938229a5db1ffb0dc84abfed7d47194e59a1c1890c7ad30351f",
+   "bytes": 9961
+  },
+  {
+   "path": "data/raw/bitstamp/order_book_btceur_20261201T175608Z.json.gz",
+   "sha256": "f53709d42536d2bcb86a269564fa556e96ec9e59efb0e3e026e01cf81cede093",
+   "bytes": 25844
+  },
+  {
+   "path": "data/raw/bitstamp/order_book_btcusd_20261201T175608Z.json.gz",
+   "sha256": "cb073387a097f2b856ba623a409f8f4f50ff95c2029a07f0e1bc2fe6ec1ea5bf",
+   "bytes": 40904
+  },
+  {
+   "path": "data/raw/bitstamp/order_book_etheur_20261201T175608Z.json.gz",
+   "sha256": "9c67fa2467ce86ff0a8a2426c7b05a523ffa730d124b099968f625a6bfc041da",
+   "bytes": 9375
+  },
+  {
+   "path": "data/raw/bitstamp/order_book_ethusd_20261201T175608Z.json.gz",
+   "sha256": "4644a372f735998bd6de331031154c7306a3692f34113745cb853e1e7eb33d1d",
+   "bytes": 12541
+  },
+  {
+   "path": "data/raw/bitstamp/order_book_soleur_20261201T175608Z.json.gz",
+   "sha256": "27b68f873bfcfa425faff3f8819ae041c5825d59d1b49ca8a9db6d42b9e07dcc",
+   "bytes": 6578
+  },
+  {
+   "path": "data/raw/bitstamp/order_book_solusd_20261201T175608Z.json.gz",
+   "sha256": "552e3cbb495c52939923d4385f179815d90e1c8c22c48b964716737f2c06baab",
+   "bytes": 5123
+  },
+  {
+   "path": "data/raw/bitstamp/order_book_xrpeur_20261201T175608Z.json.gz",
+   "sha256": "503716fb316b70baab15bb1b78b47eff7b96a7634938a73679b698d36e4655e0",
+   "bytes": 20148
+  },
+  {
+   "path": "data/raw/bitstamp/order_book_xrpusd_20261201T175608Z.json.gz",
+   "sha256": "5f835e67f5b69fb75d74910ca4bed32da71abac3b5a60330b364ce5f83d1e170",
+   "bytes": 17344
+  },
+  {
+   "path": "data/raw/bitstamp/trading_pairs_info_20261201T175601Z.json.gz",
+   "sha256": "e45b9d3dbf7cb44c63eec6b80770b7385abdae23d96cf2d94bd2f640ed6a1a34",
+   "bytes": 4521
+  },
+  {
+   "path": "data/raw/fees/bitstamp_fees_20261201T175608Z.html.gz",
+   "sha256": "f5191c7cf0d5f9010c70888547f5df96d7ec57c8c0c78b5fd1d6a766376e0e07",
+   "bytes": 232
+  },
+  {
+   "path": "data/raw/fees/bitstamp_support_fees_20261201T175608Z.html.gz",
+   "sha256": "5283a829833b1703bdfbbe9e059b0e9f8bca0b5704d8f7f9b091fe5b2137f1a6",
+   "bytes": 240
+  },
+  {
+   "path": "data/raw/fees/firi_priser_20261201T175608Z.html.gz",
+   "sha256": "2cc4f0ea1799ddce31feff0f76da5317c99fd49e655e08fc79a9f17295a65a7a",
+   "bytes": 28047
+  },
+  {
+   "path": "data/raw/fees/firi_priser_en_20261201T175608Z.html.gz",
+   "sha256": "fbda56da1fdf8c57a0d9dd6cd0f0d7772c9d6e1a755864338503019c3ababc9b",
+   "bytes": 28260
+  },
+  {
+   "path": "data/raw/fees/kraken_fee_schedule_20261201T175608Z.html.gz",
+   "sha256": "ffbccb9c8cda80c46dfa43e60ccd07ff4e22acd9eabc11175b39a208272eb30a",
+   "bytes": 90250
+  },
+  {
+   "path": "data/raw/fees/kraken_support_fee_schedule_20261201T175608Z.html.gz",
+   "sha256": "b8d5184c604be141d038789cc45167939ec74c7e609d3625bb92d1925a9fb14a",
+   "bytes": 358302
+  },
+  {
+   "path": "data/raw/fees/kraken_support_trading_fees_20261201T175608Z.html.gz",
+   "sha256": "df00a1540e265ac10e0538ba5b7f0dbd0d0b9d331123d579505a02b81a7ac66a",
+   "bytes": 162917
+  },
+  {
+   "path": "data/raw/bitstamp/pairs.json",
+   "sha256": "0b05cc1f2e580d2e223117a95ab5de7f861643e9d1804db1753eeb375112bd18",
+   "bytes": 65509
+  },
+  {
+   "path": "data/raw/kraken/assetpairs.json",
+   "sha256": "046b0b0ac9d5879e6e462bc5160c51c2558f82eea27f2e9088cda92f02cf4a9f",
+   "bytes": 739169
+  }
+ ],
+ "related_toplevel_files": [
+  {
+   "path": "data/ecb_usdnok.parquet",
+   "sha256": "808b56a3bd75af72ab46ecc13a812cc408875573a110ea0efddc11d70f959155",
+   "bytes": 81290,
+   "note": "ECB-derived USDNOK (EURNOK/EURUSD cross), 2010-01-04..2026-11-27, consumed by cre/data.py; identical to ecb cross in fx/; stale by 2 trading days vs fx/"
+  }
+ ],
+ "audit": {
+  "auditor_date": "2026-12-01",
+  "sha256_all_236_files_match": true,
+  "unreadable": 0,
+  "quarantined": 0,
+  "changes": "added 2 plain-json raw files (not gz) and related_toplevel_files; no data file altered",
+  "flags": [
+   "NB SEKNOK/DKKNOK/CHFNOK are NOK per 100 units despite column name nok_per_unit and loader docstring",
+   "ECB per_eur series contain 62 NaN rows on non-TARGET days (kept, not dropped)",
+   "Bitstamp zero-volume bars are flat forward-filled (O=H=L=C=prev close); filter volume==0 before use",
+   "Bitstamp glitch bars retained raw: LTCEUR 2018-10-07 low 1.12, WIFEUR 2024-06-30 low 0.003, SKREUR 2026-08-30, SKYEUR 2026-10-14, BTCUSD 2013-04-10/11, XRPUSD 2017-04-02",
+   "Firi trade files contain 8-18% exact duplicate rows (same ms, amount, price) and no trade id",
+   "Kraken snapshot files are 720-bar windows only"
+  ]
+ }
+}

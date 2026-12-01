@@ -1,0 +1,266 @@
+{
+ "generated": "2026-12-01",
+ "note": "Aggregate of data/manifest/*.json. No raw data altered; nothing quarantined (data/quarantine/ not created).",
+ "test_split_note": "TEST split 2024-01-01+ is on disk but only data-quality statistics were computed.",
+ "categories": {
+  "derivatives": {
+   "manifest": "data/manifest/derivatives.json",
+   "manifest_sha256": "952b1feeee2d350348da2c4e1f04b50e61e3095845e5a71055693a24bbe7593a",
+   "manifest_keys": [
+    "category",
+    "collected_utc",
+    "series",
+    "files",
+    "sources",
+    "unreachable",
+    "known_gaps_and_caveats",
+    "total_bytes_parquet"
+   ],
+   "data_dir": "data/derivatives",
+   "files_on_disk": 2283,
+   "bytes_on_disk": 655497509,
+   "verdict": "usable_core_partial_rest",
+   "verdict_note": "Core funding/mark/index/premium/Deribit/Hyperliquid fine; okx/gate/bitget/kraken/bitfinex/liquidations/options too short or stale",
+   "quarantined_files": 0
+  },
+  "nok_fx_firi_kraken": {
+   "manifest": "data/manifest/nok_fx_firi_kraken.json",
+   "manifest_sha256": "f80346e6c418fd34df2658c3a1ddd133d157fe6f644eceddb158b99ac8729a3d",
+   "manifest_keys": [
+    "category",
+    "retrieved_utc",
+    "loader",
+    "test",
+    "sources",
+    "symbols",
+    "known_gaps",
+    "survivorship",
+    "look_ahead",
+    "order_book_snapshot",
+    "files",
+    "raw_files",
+    "related_toplevel_files",
+    "audit"
+   ],
+   "data_dir": "data/nok_fx_firi_kraken",
+   "files_on_disk": 236,
+   "bytes_on_disk": 27811994,
+   "verdict": "mostly_usable",
+   "verdict_note": "SEK/DKK/CHF Norges Bank quoted per 100 units; Firi trades and 1 order-book snapshot are cost reference only",
+   "quarantined_files": 0
+  },
+  "onchain": {
+   "manifest": "data/manifest/onchain.json",
+   "manifest_sha256": "b9b6f6ced8181f34d9aa1ca7d8f3d088e9a05a7a1704ee14453386f60e0c3d7e",
+   "manifest_keys": [
+    "category",
+    "collected_utc",
+    "collector",
+    "loader",
+    "data_dir",
+    "raw_dir",
+    "raw_bytes",
+    "sources",
+    "symbols_note",
+    "unreachable",
+    "revision_summary",
+    "survivorship_status",
+    "test_split_note",
+    "files"
+   ],
+   "data_dir": "data/onchain",
+   "files_on_disk": 1769,
+   "bytes_on_disk": 100293174,
+   "verdict": "usable_train_with_lag",
+   "verdict_note": "Current revised vintage only; lag >=1-2d; drop partial last day; dedupe defillama tvl_protocols last day; bitcoin_data not usable for train",
+   "quarantined_files": 0
+  },
+  "orderbook_trades": {
+   "manifest": "data/manifest/orderbook_trades.json",
+   "manifest_sha256": "7bf875e3c1fd682500c15697e8726927f43813ea8301cdb0bc5fa81917ad314a",
+   "manifest_keys": [
+    "category",
+    "created",
+    "created_by",
+    "status",
+    "contents",
+    "columns_trades",
+    "not_present_but_planned",
+    "missing_bookDepth_days",
+    "cleaning_flags",
+    "quarantine",
+    "licence",
+    "lookahead",
+    "survivorship",
+    "files"
+   ],
+   "data_dir": "data/orderbook_trades",
+   "files_on_disk": 28,
+   "bytes_on_disk": 238615170,
+   "verdict": "partial_not_usable_for_h05",
+   "verdict_note": "Collector killed mid-run; only 2 Bybit book days + sparse event-day trades; no loader",
+   "quarantined_files": 0
+  },
+  "sentiment_macro": {
+   "manifest": "data/manifest/sentiment_macro.json",
+   "manifest_sha256": "6c30a9d68f1405b0210bcaa046f2fb5abee07ef4c656cb92461820f6632efe09",
+   "manifest_keys": [
+    "category",
+    "built_utc",
+    "timezone",
+    "split_policy",
+    "sources",
+    "feasibility_not_collected",
+    "survivorship",
+    "known_gaps",
+    "files",
+    "groups",
+    "audit"
+   ],
+   "data_dir": "data/sentiment_macro",
+   "files_on_disk": 170,
+   "bytes_on_disk": 18418600,
+   "verdict": "usable_with_caveats",
+   "verdict_note": "Use ALFRED vintages for revised macro; Yahoo FX OHLC close-only; apply manifest lag_days_conservative",
+   "quarantined_files": 0
+  },
+  "spot_daily_wide": {
+   "manifest": "data/manifest/spot_daily_wide.json",
+   "manifest_sha256": "49ad8f92304be0bee13eb5237f08b709a36dab22d2cd86dcb236204f74dd0050",
+   "manifest_keys": [
+    "category",
+    "collected_utc",
+    "sources",
+    "universe",
+    "symbols",
+    "coinmetrics_symbols_count",
+    "alignment_check",
+    "known_gaps",
+    "survivorship_bias_status",
+    "look_ahead_risk",
+    "raw_note",
+    "loader",
+    "collectors",
+    "test",
+    "files",
+    "audit_2026-12-01"
+   ],
+   "data_dir": "data/spot_daily_wide",
+   "files_on_disk": 5750,
+   "bytes_on_disk": 253587943,
+   "verdict": "usable_with_filters",
+   "verdict_note": "Drop coinbase 2026-12-02 synthetic bars and 2026-12-01 partial bars; mask zero-volume filler; lag >=1 day; survivorship mitigated not eliminated",
+   "quarantined_files": 0
+  },
+  "spot_intraday": {
+   "manifest": "data/manifest/spot_intraday.json",
+   "manifest_sha256": "43cc5a677e6e59c18544c7675b1370a7c2189f409bf49492789c3c0c59fa6cdd",
+   "manifest_keys": [
+    "category",
+    "built_utc",
+    "timestamps",
+    "complete_before_utc",
+    "sources",
+    "venue_summary",
+    "total_files",
+    "total_bytes",
+    "survivorship_bias",
+    "point_in_time_vs_revised",
+    "publication_lag",
+    "look_ahead_risk",
+    "known_gaps",
+    "unreachable",
+    "validation",
+    "duplicates_of_other_data",
+    "files"
+   ],
+   "data_dir": "data/spot_intraday",
+   "files_on_disk": 1826,
+   "bytes_on_disk": 1659968995,
+   "verdict": "usable_train_with_caveats",
+   "verdict_note": "14 files with off-grid 2018-02 timestamps flagged; outlier policy needed; Kraken/Gemini are snapshots only",
+   "quarantined_files": 0
+  }
+ },
+ "raw": {
+  "binance_vision": {
+   "files": 5315,
+   "bytes": 130021392
+  },
+  "bitcoin_data": {
+   "files": 9,
+   "bytes": 126256
+  },
+  "bitstamp": {
+   "files": 10,
+   "bytes": 207887
+  },
+  "blockchain_com": {
+   "files": 30,
+   "bytes": 32214891
+  },
+  "coinbase": {
+   "files": 1,
+   "bytes": 387680
+  },
+  "coingecko": {
+   "files": 2,
+   "bytes": 1750580
+  },
+  "coinmetrics": {
+   "files": 171,
+   "bytes": 47221192
+  },
+  "defillama": {
+   "files": 1524,
+   "bytes": 416939702
+  },
+  "derivatives": {
+   "files": 42126,
+   "bytes": 156211094
+  },
+  "ecb": {
+   "files": 1,
+   "bytes": 235459
+  },
+  "fees": {
+   "files": 7,
+   "bytes": 668248
+  },
+  "firi": {
+   "files": 14,
+   "bytes": 38665
+  },
+  "kraken": {
+   "files": 2,
+   "bytes": 772273
+  },
+  "kraken_ob": {
+   "files": 8,
+   "bytes": 70979
+  },
+  "mempool_space": {
+   "files": 9,
+   "bytes": 803103
+  },
+  "norges_bank": {
+   "files": 1,
+   "bytes": 310419
+  },
+  "orderbook_trades": {
+   "files": 24,
+   "bytes": 254811496
+  },
+  "sentiment_macro": {
+   "files": 1875,
+   "bytes": 58764136
+  }
+ },
+ "total_data_files": 63217,
+ "total_data_bytes": 4081495218,
+ "quarantine": {
+  "dir": "data/quarantine",
+  "exists": false,
+  "files": []
+ }
+}
