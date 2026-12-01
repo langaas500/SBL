@@ -1,0 +1,15 @@
+{
+  "T": 2191,
+  "cost_per_side": 0.009,
+  "end": "2023-12-31",
+  "family": "onchain_macro",
+  "n": 5540,
+  "n_dropped_vs_previous": 0,
+  "n_duplicate_param_hash": 0,
+  "n_ever": 5540,
+  "n_failed": 1,
+  "n_new_vs_previous": 5540,
+  "seed": 20231231,
+  "sha256": "5e76677b470108045e2b5b173119731749a2bd0701728c8a6160a807436f4f3a",
+  "start": "2018-01-01"
+}

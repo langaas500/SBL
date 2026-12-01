@@ -1,0 +1,15 @@
+{
+  "T": 2191,
+  "cost_per_side": 0.009,
+  "end": "2023-12-31",
+  "family": "mean_reversion",
+  "n": 13419,
+  "n_dropped_vs_previous": 0,
+  "n_duplicate_param_hash": 0,
+  "n_ever": 13419,
+  "n_failed": 1022,
+  "n_new_vs_previous": 13419,
+  "seed": 20231231,
+  "sha256": "6768e3adad00bc1b6b0c03effe4e260ae20e7ccbf7707662758871c23030d895",
+  "start": "2018-01-01"
+}

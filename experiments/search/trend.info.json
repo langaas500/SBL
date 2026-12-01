@@ -1,0 +1,15 @@
+{
+  "T": 2191,
+  "cost_per_side": 0.009,
+  "end": "2023-12-31",
+  "family": "trend",
+  "n": 9831,
+  "n_dropped_vs_previous": 0,
+  "n_duplicate_param_hash": 0,
+  "n_ever": 9831,
+  "n_failed": 0,
+  "n_new_vs_previous": 9831,
+  "seed": 20231231,
+  "sha256": "96c060e3fcef2eac473b0cdd99a5606424553a08d8ecc7a431150010cc6e0afe",
+  "start": "2018-01-01"
+}

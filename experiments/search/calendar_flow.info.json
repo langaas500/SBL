@@ -1,0 +1,15 @@
+{
+  "T": 2191,
+  "cost_per_side": 0.009,
+  "end": "2023-12-31",
+  "family": "calendar_flow",
+  "n": 3411,
+  "n_dropped_vs_previous": 0,
+  "n_duplicate_param_hash": 0,
+  "n_ever": 3411,
+  "n_failed": 0,
+  "n_new_vs_previous": 3411,
+  "seed": 20231231,
+  "sha256": "8d91ce2dbe262e14b7e828922be1009c56c643872f94edd362e071f7eade500a",
+  "start": "2018-01-01"
+}

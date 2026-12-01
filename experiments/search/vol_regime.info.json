@@ -1,0 +1,15 @@
+{
+  "T": 2191,
+  "cost_per_side": 0.009,
+  "end": "2023-12-31",
+  "family": "vol_regime",
+  "n": 15094,
+  "n_dropped_vs_previous": 0,
+  "n_duplicate_param_hash": 0,
+  "n_ever": 15094,
+  "n_failed": 111,
+  "n_new_vs_previous": 15094,
+  "seed": 20231231,
+  "sha256": "015c0508adc4a6b6ad43440da03acf6c54035ceb5022091b821564a3d1511a06",
+  "start": "2018-01-01"
+}

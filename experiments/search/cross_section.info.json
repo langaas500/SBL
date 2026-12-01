@@ -1,0 +1,15 @@
+{
+  "T": 2191,
+  "cost_per_side": 0.009,
+  "end": "2023-12-31",
+  "family": "cross_section",
+  "n": 12000,
+  "n_dropped_vs_previous": 0,
+  "n_duplicate_param_hash": 0,
+  "n_ever": 12000,
+  "n_failed": 0,
+  "n_new_vs_previous": 12000,
+  "seed": 20231231,
+  "sha256": "acfa27bed6eb1df33f9804c77436ad1d49067159a2ec2fcc6ff412a52a29bfe2",
+  "start": "2018-01-01"
+}

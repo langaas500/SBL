@@ -1,0 +1,15 @@
+{
+  "T": 2191,
+  "cost_per_side": 0.009,
+  "end": "2023-12-31",
+  "family": "momentum_vol",
+  "n": 9072,
+  "n_dropped_vs_previous": 0,
+  "n_duplicate_param_hash": 0,
+  "n_ever": 9072,
+  "n_failed": 0,
+  "n_new_vs_previous": 9072,
+  "seed": 20231231,
+  "sha256": "6c5ea09867cb9cd6e34fdc12d2249ce4ea161ec8dca7bf89a372b913ee3b5b6b",
+  "start": "2018-01-01"
+}

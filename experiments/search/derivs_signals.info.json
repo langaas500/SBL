@@ -1,0 +1,15 @@
+{
+  "T": 2191,
+  "cost_per_side": 0.009,
+  "end": "2023-12-31",
+  "family": "derivs_signals",
+  "n": 8720,
+  "n_dropped_vs_previous": 0,
+  "n_duplicate_param_hash": 0,
+  "n_ever": 8720,
+  "n_failed": 25,
+  "n_new_vs_previous": 8720,
+  "seed": 20231231,
+  "sha256": "e13e186bc60c4ea7061de16f1d9ca33516580ba9cd9559640fff2d0fc50684c8",
+  "start": "2018-01-01"
+}

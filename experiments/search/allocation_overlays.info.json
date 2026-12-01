@@ -1,0 +1,15 @@
+{
+  "T": 2191,
+  "cost_per_side": 0.009,
+  "end": "2023-12-31",
+  "family": "allocation_overlays",
+  "n": 2003,
+  "n_dropped_vs_previous": 0,
+  "n_duplicate_param_hash": 0,
+  "n_ever": 2003,
+  "n_failed": 0,
+  "n_new_vs_previous": 2003,
+  "seed": 20231231,
+  "sha256": "3e5e70e9a8227f83398f434fcb4c40dc534bb8528f16ffb47cee807e39b168c4",
+  "start": "2018-01-01"
+}

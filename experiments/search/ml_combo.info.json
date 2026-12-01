@@ -1,0 +1,15 @@
+{
+  "T": 2191,
+  "cost_per_side": 0.009,
+  "end": "2023-12-31",
+  "family": "ml_combo",
+  "n": 8748,
+  "n_dropped_vs_previous": 0,
+  "n_duplicate_param_hash": 0,
+  "n_ever": 8748,
+  "n_failed": 603,
+  "n_new_vs_previous": 8748,
+  "seed": 20231231,
+  "sha256": "92af69f3082ca97bea763a274f1db0ba3b9df05edba1c33f8d21b7ae067bf12f",
+  "start": "2018-01-01"
+}
