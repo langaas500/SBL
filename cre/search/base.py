@@ -75,7 +75,7 @@ def master_prereg_status(registry: Registry, path: Path | str = MASTER_PREREG, r
 def cost_per_side(preset: str = "firi") -> float:
     """Per-side proportional cost: taker fee + half spread + slippage (impact and fixed costs ignored; ASSUMPTION)."""
     c = get_preset(preset)
-    return float(c.taker_fee + (c.half_spread_bps + c.slippage_bps + c.fx_bps + c.other_bps) / 1e4)
+    return round(float(c.taker_fee + (c.half_spread_bps + c.slippage_bps + c.fx_bps + c.other_bps) / 1e4), 10)
 
 
 def search_calendar(start: pd.Timestamp = ANALYSIS_START, end: pd.Timestamp = SEARCH_END) -> pd.DatetimeIndex:
