@@ -50,6 +50,7 @@ class CarryData:
     spot: pd.DataFrame      # daily OHLC (UTC date index), spot
     perp: pd.DataFrame      # daily OHLC (UTC date index), perp
     funding: pd.Series      # sum of funding rates per UTC day (events rounded to the second, dated by settlement time)
+    mark_high: Optional[pd.Series] = None   # daily max of 1h MARK-price highs (liquidation trigger price); falls back to perp last-trade high
 
 
 def _day_index(ix: pd.DatetimeIndex) -> pd.DatetimeIndex:
@@ -72,8 +73,11 @@ def load_carry_data(asset: str, end: str = "2023-12-31") -> CarryData:
     idx = spot.index.intersection(perp.index)
     cut = pd.Timestamp(end, tz="UTC")
     idx = idx[idx <= cut]
+    mk = pd.read_parquet(DERIV / "binance_um_markPriceKlines_1h" / f"{asset}USDT.parquet")["high"]
+    mk = mk[~mk.index.duplicated()]
+    mh = mk.groupby(_day_index(mk.index)).max().reindex(idx)
     return CarryData(spot.loc[idx, ["open", "high", "low", "close"]], perp.loc[idx, ["open", "high", "low", "close"]],
-                     fday.reindex(idx).fillna(0.0))
+                     fday.reindex(idx).fillna(0.0), mh)
 
 
 def cash_rate_daily(index: pd.DatetimeIndex) -> pd.Series:
@@ -110,6 +114,8 @@ def simulate(d: CarryData, start: str, end: str, mf: float, preset: str = "firi"
     So, Sh, Sc = (d.spot.loc[ix, c].values for c in ("open", "high", "close"))
     Po, Ph, Pc = (d.perp.loc[ix, c].values for c in ("open", "high", "close"))
     fund = d.funding.loc[ix].values
+    if d.mark_high is not None:                     # liquidation is triggered by MARK price; daily last-trade highs contain glitch prints
+        Ph = np.fmax(d.mark_high.reindex(ix).values, Po)
     ledger = TaxLedger(tax)
     spot_real: Dict[int, float] = {}
     deriv_ytd = 0.0
@@ -155,9 +161,10 @@ def simulate(d: CarryData, start: str, end: str, mf: float, preset: str = "firi"
                 q = qn; nreb += 1
             flag = False
         if q > 0:
+            m_open = m                                       # margin right after the open (adverse excursion is measured from here)
             iv = -q * (Pc[t] - Po[t]); m += iv; deriv_ytd += iv
             fcr = q * Po[t] * fund[t]; m += fcr; deriv_ytd += fcr; fund_tot += fcr
-            m_h = m - q * (Ph[t] - Pc[t])
+            m_h = m_open - q * (Ph[t] - Po[t])
             if m_h / (q * Ph[t]) < MAINT_MARGIN:
                 liq += 1                                     # config is INVALID; stop evolving (equity frozen, flagged)
                 dead = True

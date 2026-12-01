@@ -76,3 +76,13 @@ def test_liquidation_detected_when_margin_thin():
     perp.iloc[30:] *= 5.0                       # perp (only) squeezes 5x: short leg blows through 0.5 margin
     r = h.simulate(h.CarryData(spot, perp, d.funding), "2020-01-01", str(d.spot.index[-1].date()), 0.5, "zero")
     assert r.liquidations >= 1
+
+
+def test_liquidation_uses_adverse_excursion_from_open_not_close():
+    # crash day: high far above close but price FALLS -> a short must not be flagged liquidated by high-vs-close arithmetic
+    d = _data(n=40)
+    spot = d.spot.copy(); perp = d.perp.copy()
+    perp.iloc[20, perp.columns.get_loc("close")] = perp.iloc[20]["open"] * 0.5
+    perp.iloc[20, perp.columns.get_loc("high")] = perp.iloc[20]["open"] * 1.02
+    r = h.simulate(h.CarryData(spot, perp, d.funding), "2020-01-01", str(d.spot.index[-1].date()), 1.0, "zero")
+    assert r.liquidations == 0
