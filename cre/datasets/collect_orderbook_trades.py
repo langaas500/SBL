@@ -336,9 +336,14 @@ def cmd_venues(a):
             with zipfile.ZipFile(io.BytesIO(r.content)) as z:
                 b = z.open(z.namelist()[0]).read()
             df = pd.read_csv(io.BytesIO(b), skiprows=1, header=None, encoding="gb18030")
-            if df.shape[1] == 6:
-                df = df.iloc[:, 1:]
-            df.columns = ["trade_id", "side", "qty", "price", "ts_ms"][: df.shape[1]]
+            hdr0 = b.split(b"\n")[0][:20]
+            if hdr0.startswith(b"instrument_name"):   # 2022+: instrument_name,trade_id,side,price,size,created_time[,source]
+                df = df.iloc[:, 1:6]
+                df.columns = ["trade_id", "side", "price", "qty", "ts_ms"]
+            else:                                      # old GBK header: trade_id,side,size,price,created_time
+                df = df.iloc[:, :5]
+                df.columns = ["trade_id", "side", "qty", "price", "ts_ms"]
+            df["side"] = df["side"].astype(str).str.lower()
             out = pd.DataFrame({"ts": pd.to_datetime(df["ts_ms"], unit="ms", utc=True), "trade_id": df["trade_id"].astype("int64"),
                                 "price": df["price"].astype(float), "qty": df["qty"].astype(float), "taker_side": df["side"]})
             write_parquet(out, path)
