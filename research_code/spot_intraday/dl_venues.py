@@ -27,10 +27,13 @@ def idx(ts, unit): return pd.DatetimeIndex(pd.to_datetime(ts, unit=unit, utc=Tru
 
 def bitstamp(pair, start=1313000000):
     rows, t = [], start
+    probe = list(range(start, int(time.time()), 90 * 86400))  # altcoins: early `start` returns empty, so probe forward
     while True:
         j = jget(f"https://www.bitstamp.net/api/v2/ohlc/{pair}/", {"step": H, "limit": 1000, "start": t}, sleep=0.25)
         d = (j or {}).get("data", {}).get("ohlc", []) if j else []
-        if not d: break
+        if not d:
+            if rows or not probe: break
+            t = probe.pop(0); continue
         rows += d; nt = int(d[-1]["timestamp"]) + H
         if nt <= t or len(d) < 2: break
         t = nt
