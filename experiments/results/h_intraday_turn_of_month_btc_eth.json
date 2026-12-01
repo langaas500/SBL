@@ -1,0 +1,319 @@
+{
+ "hypothesis_id": "h_intraday_turn_of_month_btc_eth",
+ "family": "explore",
+ "description": "Long BTC/ETH spot only during the last 3 calendar days of each month, flat otherwise (daily bars).",
+ "expected_sign": 1,
+ "interval": "1d",
+ "assets": [
+  "BTC",
+  "ETH"
+ ],
+ "prereg_sha256": "7b131833f777d91bb68454d83b9f349c8ba8c1da33a58531ac249a4b96b160b0",
+ "prereg_first_seen": false,
+ "prereg_modified_since_first": false,
+ "prereg_spec": {
+  "selection_metric": "sharpe",
+  "criteria_cost_preset": "firi",
+  "validation_criteria": {
+   "min_sharpe": 0.5,
+   "min_net_cagr": 0.04,
+   "min_excess_cagr_vs_bh": 0.0,
+   "max_drawdown": 0.4,
+   "min_round_trips": 15
+  },
+  "test_criteria": {
+   "min_net_cagr": 0.04,
+   "min_dsr": 0.95
+  },
+  "capital_nok": 100000.0,
+  "tax": {
+   "method": "FIFO",
+   "loss_mode": "carry_forward",
+   "rate": 0.22
+  }
+ },
+ "splits": {
+  "train_end": "2021-12-31",
+  "val_start": "2022-01-01",
+  "val_end": "2023-12-31",
+  "test_start": "2024-01-01"
+ },
+ "stages": {
+  "train": {
+   "selection_metric": "sharpe",
+   "rows": [
+    {
+     "params": {
+      "window": 3
+     },
+     "score": -0.06608060206237103,
+     "per_asset": {
+      "BTC": {
+       "net_return": -0.3533165477928766,
+       "net_cagr": -0.0948859753670317,
+       "gross_pretax_cagr": -0.09466519150838926,
+       "vol": 0.22641109601248083,
+       "sharpe": -0.32706097366011594,
+       "sortino": -0.4773654454702374,
+       "calmar": -0.1639042239572087,
+       "max_drawdown": 0.578911104766916,
+       "max_dd_duration_days": 1462.0,
+       "profit_factor": 0.7062928160046938,
+       "expectancy_nok": -558.5572007734312,
+       "win_rate": 0.4339622641509434,
+       "n_round_trips": 53,
+       "trades_per_year": 12.121634314339387,
+       "exposure": 0.09949937421777222,
+       "turnover_per_year": 24.034725134481413,
+       "fees_nok": 55414.68542214538,
+       "latent_tax_nok": 0.0,
+       "final_net_nok": 64668.34522071234,
+       "tax_paid_nok": 5659.123138295803,
+       "n_obs": 1597,
+       "ppy": 365.25,
+       "sharpe_period": -0.01711329406199465
+      },
+      "ETH": {
+       "net_return": 0.07923895477129261,
+       "net_cagr": 0.01759351800056752,
+       "gross_pretax_cagr": 0.022318033931111092,
+       "vol": 0.25400189566029946,
+       "sharpe": 0.19489976953537388,
+       "sortino": 0.30192708749055625,
+       "calmar": 0.033012041927381115,
+       "max_drawdown": 0.5329424347415166,
+       "max_dd_duration_days": 1491.0,
+       "profit_factor": 1.1097271219631675,
+       "expectancy_nok": 193.345318750104,
+       "win_rate": 0.4528301886792453,
+       "n_round_trips": 53,
+       "trades_per_year": 12.121634314339387,
+       "exposure": 0.09949937421777222,
+       "turnover_per_year": 24.00067326323304,
+       "fees_nok": 56497.72652495373,
+       "latent_tax_nok": 2139.0778614936794,
+       "final_net_nok": 107923.89547712926,
+       "tax_paid_nok": 115.32855513253278,
+       "n_obs": 1597,
+       "ppy": 365.25,
+       "sharpe_period": 0.010198028310586475
+      }
+     }
+    }
+   ],
+   "chosen": {
+    "window": 3
+   },
+   "n_configs": 1
+  },
+  "validation": {
+   "params": {
+    "window": 3
+   },
+   "per_asset": {
+    "BTC": {
+     "net_return": -0.1459256265634944,
+     "net_cagr": -0.07598851816662755,
+     "gross_pretax_cagr": -0.07561457469551358,
+     "vol": 0.15395233324727378,
+     "sharpe": -0.43858055400107565,
+     "sortino": -0.7512549053565526,
+     "calmar": -0.3663703050071443,
+     "max_drawdown": 0.20740905343064242,
+     "max_dd_duration_days": 670.0,
+     "profit_factor": 0.5908186823407596,
+     "expectancy_nok": -605.148444014559,
+     "win_rate": 0.3333333333333333,
+     "n_round_trips": 24,
+     "trades_per_year": 12.024691358024691,
+     "exposure": 0.09863013698630137,
+     "turnover_per_year": 23.532766287641007,
+     "fees_nok": 31641.40229631759,
+     "latent_tax_nok": 0.0,
+     "final_net_nok": 85407.43734365056,
+     "tax_paid_nok": 0.0,
+     "n_obs": 729,
+     "ppy": 365.25,
+     "sharpe_period": -0.022948497665431524
+    },
+    "ETH": {
+     "net_return": -0.10928573140508324,
+     "net_cagr": -0.05633576558776432,
+     "gross_pretax_cagr": -0.05596957518101009,
+     "vol": 0.181623924212631,
+     "sharpe": -0.23017426037726055,
+     "sortino": -0.3737101089372158,
+     "calmar": -0.29029313552142394,
+     "max_drawdown": 0.19406509729062016,
+     "max_dd_duration_days": 641.0,
+     "profit_factor": 0.7294337038140073,
+     "expectancy_nok": -452.4822141878473,
+     "win_rate": 0.4166666666666667,
+     "n_round_trips": 24,
+     "trades_per_year": 12.024691358024691,
+     "exposure": 0.09863013698630137,
+     "turnover_per_year": 23.536829112990674,
+     "fees_nok": 31810.933530556234,
+     "latent_tax_nok": 0.0,
+     "final_net_nok": 89071.42685949168,
+     "tax_paid_nok": 0.0,
+     "n_obs": 729,
+     "ppy": 365.25,
+     "sharpe_period": -0.012043747559535065
+    }
+   },
+   "checks": {
+    "min_sharpe": {
+     "threshold": 0.5,
+     "measured": -0.3343774071891681,
+     "passed": false
+    },
+    "min_net_cagr": {
+     "threshold": 0.04,
+     "measured": -0.06616214187719593,
+     "passed": false
+    },
+    "min_excess_cagr_vs_bh": {
+     "threshold": 0.0,
+     "measured": 0.017508996508855845,
+     "passed": true
+    },
+    "max_drawdown": {
+     "threshold": 0.4,
+     "measured": 0.2007370753606313,
+     "passed": true
+    },
+    "min_round_trips": {
+     "threshold": 15,
+     "measured": 24.0,
+     "passed": true
+    }
+   },
+   "passed": false,
+   "benchmarks": {
+    "BTC": {
+     "buy_hold": {
+      "net_return": 0.02669560665440618,
+      "net_cagr": 0.0016381128787725796,
+      "gross_pretax_cagr": 0.005742578253759012,
+      "vol": 0.5704200855050955,
+      "sharpe": 0.2887818995001725,
+      "sortino": 0.4137050981744544,
+      "calmar": 0.0026433333583686072,
+      "max_drawdown": 0.619714828470813,
+      "max_dd_duration_days": 682.0,
+      "profit_factor": null,
+      "expectancy_nok": 3510.9752121033525,
+      "win_rate": 1.0,
+      "n_round_trips": 1,
+      "trades_per_year": 0.5010288065843621,
+      "exposure": 1.0,
+      "turnover_per_year": 0.7152474536487534,
+      "fees_nok": 695.1161595500233,
+      "latent_tax_nok": 772.4145466627375,
+      "final_net_nok": 102669.56066544061,
+      "tax_paid_nok": 0.0,
+      "n_obs": 729,
+      "ppy": 365.25,
+      "sharpe_period": 0.015110361565374684
+     },
+     "vol_matched_bh": {
+      "net_return": 0.04623854781483061,
+      "net_cagr": 0.019662188550844117,
+      "gross_pretax_cagr": 0.026439970922618405,
+      "vol": 0.15384041759674258,
+      "sharpe": 0.20341010420152214,
+      "sortino": 0.29068568348000356,
+      "calmar": 0.09543994542042651,
+      "max_drawdown": 0.20601634320126005,
+      "max_dd_duration_days": 573.0,
+      "profit_factor": null,
+      "expectancy_nok": 6016.480489080839,
+      "win_rate": 1.0,
+      "n_round_trips": 1,
+      "trades_per_year": 0.5010288065843621,
+      "exposure": 1.0,
+      "turnover_per_year": 0.3389388423280788,
+      "fees_nok": 440.4862943789505,
+      "latent_tax_nok": 1323.6257075977846,
+      "final_net_nok": 104623.85478148307,
+      "tax_paid_nok": 0.0,
+      "n_obs": 729,
+      "ppy": 365.25,
+      "sharpe_period": 0.010643327112451879
+     },
+     "vm_weight": 0.26989290377275565
+    },
+    "ETH": {
+     "buy_hold": {
+      "net_return": -0.2984197094015757,
+      "net_cagr": -0.16898038965087614,
+      "gross_pretax_cagr": -0.16857099783457308,
+      "vol": 0.7172466970401749,
+      "sharpe": 0.10164249264073555,
+      "sortino": 0.1441708290256456,
+      "calmar": -0.2404275725179889,
+      "max_drawdown": 0.702832823544949,
+      "max_dd_duration_days": 727.0,
+      "profit_factor": 0.0,
+      "expectancy_nok": -29772.970940157567,
+      "win_rate": 0.0,
+      "n_round_trips": 1,
+      "trades_per_year": 0.5010288065843621,
+      "exposure": 1.0,
+      "turnover_per_year": 0.8625501888418375,
+      "fees_nok": 695.1340072278638,
+      "latent_tax_nok": 0.0,
+      "final_net_nok": 70158.02905984243,
+      "tax_paid_nok": 0.0,
+      "n_obs": 729,
+      "ppy": 365.25,
+      "sharpe_period": 0.005318390165262183
+     },
+     "vol_matched_bh": {
+      "net_return": 0.013732871381142209,
+      "net_cagr": 0.004911153883509378,
+      "gross_pretax_cagr": 0.007271537805708883,
+      "vol": 0.1813130614915545,
+      "sharpe": 0.11748700097872149,
+      "sortino": 0.16885101979611788,
+      "calmar": 0.021396000648002587,
+      "max_drawdown": 0.22953606911429292,
+      "max_dd_duration_days": 675.0,
+      "profit_factor": null,
+      "expectancy_nok": 1849.0860745054051,
+      "win_rate": 1.0,
+      "n_round_trips": 1,
+      "trades_per_year": 0.5010288065843621,
+      "exposure": 1.0,
+      "turnover_per_year": 0.4924306760933352,
+      "fees_nok": 639.3103220380717,
+      "latent_tax_nok": 406.7989363911891,
+      "final_net_nok": 101373.28713811422,
+      "tax_paid_nok": 0.0,
+      "n_obs": 729,
+      "ppy": 365.25,
+      "sharpe_period": 0.006147445761291388
+     },
+     "vm_weight": 0.25322378612843965
+    }
+   }
+  }
+ },
+ "fx_assumed": false,
+ "data": {
+  "BTC": {
+   "first": "2017-08-17 00:00:00+00:00",
+   "last": "2026-11-26 00:00:00+00:00",
+   "bars": 3389,
+   "hash": "4af1f095c2c96ca4"
+  },
+  "ETH": {
+   "first": "2017-08-17 00:00:00+00:00",
+   "last": "2026-11-26 00:00:00+00:00",
+   "bars": 3389,
+   "hash": "c70192c5d8a18792"
+  }
+ },
+ "verdict": "NO_PROFITABLE_STRATEGY: pre-declared VALIDATION criteria not met; TEST split was not touched."
+}
