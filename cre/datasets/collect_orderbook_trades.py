@@ -99,10 +99,11 @@ def to_utc_ms(ts: pd.Series) -> pd.DatetimeIndex:
     return pd.DatetimeIndex(pd.to_datetime(v, unit=unit, utc=True))
 
 
-def write_parquet(df: pd.DataFrame, path: Path):
+def write_parquet(df: pd.DataFrame, path: Path, bss: bool = False):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
-    df.to_parquet(tmp, compression="zstd", compression_level=12, engine="pyarrow")
+    kw = dict(use_byte_stream_split=True, use_dictionary=False) if bss else {}   # ~40% smaller for float columns
+    pq.write_table(pa.Table.from_pandas(df), tmp, compression="zstd", compression_level=12, **kw)
     tmp.replace(path)
 
 
@@ -158,7 +159,17 @@ def cmd_depth(a):
         df = pd.concat(parts).sort_index()
         df = df[~df.index.duplicated(keep="last")]
         df.index.name = "timestamp"
-        write_parquet(df, OUT / f"binance_um_bookDepth_{sym}.parquet")
+        # disk budget: native ~30s rows would be ~215-340 MB per symbol -> keep (a) 5-minute as-of snapshots for the full history and
+        # (b) native rows for the sample days only. 5m row stamped t = last native snapshot with timestamp in (t-5m, t] (known at t).
+        snap_ts = df.index.to_series()
+        key = df.index.ceil("5min")
+        d5 = df.groupby(key).last()
+        d5["snap_ts"] = snap_ts.groupby(key).last()
+        d5.index.name = "timestamp"
+        write_parquet(d5, OUT / f"binance_um_bookDepth_{sym}_5m.parquet", bss=True)
+        nat = df[df.index.normalize().strftime("%Y-%m-%d").isin(SAMPLE_DAYS)]
+        write_parquet(nat, OUT / f"binance_um_bookDepth_{sym}_native_sampledays.parquet", bss=True)
+        df = d5
         (OUT / f"_missing_bookDepth_{sym}.json").write_text(json.dumps(miss))
         print(sym, len(df), "rows", df.index[0], df.index[-1], "missing days", len(miss), flush=True)
 
