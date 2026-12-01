@@ -41,7 +41,7 @@ def parse(b):
     if isinstance(raw.iloc[0,0],str): raw=raw.iloc[1:].apply(pd.to_numeric)
     raw=raw.iloc[:,:11]
     raw.columns=['t','open','high','low','close','volume','ct','quote_volume','trades','taker_buy_base','taker_buy_quote']
-    t=raw.pop('t').astype('int64'); unit='us' if t.iloc[0]>10**14 else 'ms'
+    t=raw.pop('t').astype('int64'); t=t.where(t<10**14,t//1000); unit='ms'
     raw.index=pd.DatetimeIndex(pd.to_datetime(t,unit=unit,utc=True),name='time')
     return raw.drop(columns='ct').astype(float)
 def one(s):

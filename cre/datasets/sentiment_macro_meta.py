@@ -1,0 +1,80 @@
+"""Per-series metadata: availability lag (conservative calendar days from the observation label to when the value is public) and
+revision status. ASSUMPTION-grade: derived from the publisher's usual release schedules, not measured per observation.
+Fields: name, freq (D/W/M/Q), lag_days (add to index to get a safe 'known-at' date), revised (True = later vintages differ:
+look-ahead risk if the latest vintage is used historically), note."""
+D = dict
+def m(name, freq, lag, revised, note="", licence="FRED public data; source publisher terms apply"):
+    return D(title=name, freq=freq, lag_days_conservative=lag, revised=revised, note=note, licence=licence)
+
+ICE = "ICE BofA indices: FRED restricts history to ~3y by licence; redistribution restricted"
+SPC = "S&P Dow Jones Indices licence: FRED carries only ~10y; redistribution restricted"
+FRED_META = {
+ "DFF": m("Effective federal funds rate (daily)", "D", 1, False, "NY Fed publishes next business day 09:00 ET"),
+ "FEDFUNDS": m("Fed funds monthly avg", "M", 35, False, "index = 1st of month; month average known only after month end"),
+ "DFEDTARU": m("Fed funds target upper (2008-12+)", "D", 1, False, "decision announced FOMC day 14:00 ET; label = effective date"),
+ "DFEDTARL": m("Fed funds target lower (2008-12+)", "D", 1, False),
+ "DFEDTAR": m("Fed funds target (to 2008-12-15)", "D", 1, False),
+ "DGS10": m("10y Treasury CMT yield", "D", 1, False, "H.15 published next business day ~15:30 ET (same-day close known to market)"),
+ "DGS2": m("2y Treasury CMT yield", "D", 1, False), "DGS3MO": m("3m Treasury CMT yield", "D", 1, False),
+ "DGS1": m("1y Treasury CMT", "D", 1, False), "DGS5": m("5y Treasury CMT", "D", 1, False), "DGS30": m("30y Treasury CMT", "D", 1, False),
+ "DGS20": m("20y Treasury CMT", "D", 1, False), "DGS7": m("7y Treasury CMT", "D", 1, False), "DGS3": m("3y Treasury CMT", "D", 1, False),
+ "DGS6MO": m("6m Treasury CMT", "D", 1, False), "DTB3": m("3m T-bill secondary market", "D", 1, False), "DPRIME": m("Bank prime loan rate", "D", 1, False),
+ "T10Y2Y": m("10y-2y spread", "D", 1, False), "T10Y3M": m("10y-3m spread", "D", 1, False),
+ "T10YIE": m("10y breakeven inflation", "D", 1, False), "T5YIE": m("5y breakeven inflation", "D", 1, False),
+ "T5YIFR": m("5y5y forward inflation expectation", "D", 1, False), "DFII10": m("10y TIPS real yield", "D", 1, False),
+ "M2SL": m("M2 money stock SA", "M", 25, True, "H.6 released ~4th Tue of following month; SA series and level revised (annual benchmark/seasonal revisions) - NOT point-in-time; see ALFRED vintages"),
+ "M2NS": m("M2 money stock NSA", "M", 25, True),
+ "WM2NS": m("M2 weekly NSA", "W", 10, True, "weekly H.6 Thursday; revised"),
+ "M1SL": m("M1 SA", "M", 25, True, "definition changed May 2020 (savings deposits reclassified): level break"),
+ "BOGMBASE": m("Monetary base", "M", 20, True), "TOTRESNS": m("Total reserves NSA", "M", 25, True),
+ "DTWEXBGS": m("Broad trade-weighted USD index (goods+services) - DXY proxy", "D", 7, False, "H.10 daily values published weekly (Mondays) -> up to 7d lag on FRED; rebased/reweighted annually (history can shift slightly)"),
+ "DTWEXAFEGS": m("Trade-weighted USD vs advanced foreign economies", "D", 7, False), "DTWEXEMEGS": m("Trade-weighted USD vs EMEs", "D", 7, False),
+ "DTWEXM": m("Major currencies USD index (discontinued 2019)", "D", 7, False), "TWEXB": m("Broad USD index old (discontinued 2020)", "D", 7, False),
+ "DEXUSEU": m("USD per EUR", "D", 7, False, "H.10 noon NY buying rates, weekly release"), "DEXJPUS": m("JPY per USD", "D", 7, False),
+ "DEXNOUS": m("NOK per USD (Fed H.10)", "D", 7, False, "see nok_fx_firi_kraken for Norges Bank fixings"), "DEXUSUK": m("USD per GBP", "D", 7, False),
+ "DEXCHUS": m("CNY per USD", "D", 7, False), "DEXCAUS": m("CAD per USD", "D", 7, False), "DEXSZUS": m("CHF per USD", "D", 7, False),
+ "DEXKOUS": m("KRW per USD", "D", 7, False), "DEXINUS": m("INR per USD", "D", 7, False), "DEXMXUS": m("MXN per USD", "D", 7, False),
+ "DEXBZUS": m("BRL per USD", "D", 7, False), "DEXUSAL": m("USD per AUD", "D", 7, False),
+ "VIXCLS": m("CBOE VIX close", "D", 1, False, "CBOE data; FRED copy appears next day", licence="CBOE; FRED redistribution as public series, check CBOE terms"),
+ "VXNCLS": m("CBOE Nasdaq-100 vol", "D", 1, False), "OVXCLS": m("CBOE crude oil vol", "D", 1, False), "GVZCLS": m("CBOE gold vol", "D", 1, False),
+ "RVXCLS": m("CBOE Russell 2000 vol", "D", 1, False), "VXVCLS": m("CBOE 3m VIX (VIX3M)", "D", 1, False),
+ "SP500": m("S&P 500 close (only ~10y on FRED)", "D", 1, False, "FRED truncates; use yahoo SPX for long history", licence=SPC),
+ "NASDAQCOM": m("Nasdaq Composite", "D", 1, False), "NASDAQ100": m("Nasdaq-100", "D", 1, False), "DJIA": m("Dow Jones (only ~10y on FRED)", "D", 1, False, licence=SPC),
+ "NIKKEI225": m("Nikkei 225", "D", 1, False),
+ "CPIAUCSL": m("CPI-U all items SA", "M", 45, True, "BLS release ~10-15th of following month; SA factors revised each Feb for 5 years; see ALFRED vintages"),
+ "CPIAUCNS": m("CPI-U all items NSA", "M", 45, False, "NSA not revised: best choice for point-in-time"),
+ "CPILFESL": m("Core CPI SA", "M", 45, True), "PCEPI": m("PCE price index", "M", 60, True, "BEA ~end of following month; revised"),
+ "PCEPILFE": m("Core PCE", "M", 60, True),
+ "UNRATE": m("Unemployment rate", "M", 37, True, "BLS first Friday of following month; SA revised annually"),
+ "PAYEMS": m("Nonfarm payrolls", "M", 37, True, "revised twice in following 2 months + annual benchmark: large revisions"),
+ "ICSA": m("Initial jobless claims (weekly)", "W", 6, True, "label = week ending Saturday, released following Thursday"), "CCSA": m("Continued claims", "W", 13, True),
+ "LNS11300060": m("Prime-age participation rate", "M", 37, True), "UMCSENT": m("UMich consumer sentiment", "M", 30, True, "prelim mid-month, final end-month; UMich licence"),
+ "HOUST": m("Housing starts", "M", 20, True), "INDPRO": m("Industrial production", "M", 17, True, "revised"),
+ "GDP": m("Nominal GDP", "Q", 120, True, "advance estimate ~30d after quarter end; 3 vintages + annual and comprehensive revisions; index = quarter start"),
+ "GDPC1": m("Real GDP", "Q", 120, True),
+ "WALCL": m("Fed total assets (H.4.1, Wednesday level)", "W", 1, False, "H.4.1 Thursday 16:30 ET for Wednesday level: known 1d after label"),
+ "WSHOSHO": m("Fed Treasury securities held", "W", 1, False), "WSHOMCB": m("Fed MBS held", "W", 1, False), "WLRRAL": m("Fed reverse repos (liability)", "W", 1, False),
+ "WRESBAL": m("Reserve balances at Fed", "W", 1, False), "WTREGEN": m("Treasury General Account", "W", 1, False),
+ "RRPONTSYD": m("ON RRP daily volume", "D", 1, False), "H41RESPPALGTRFNWW": m("Fed H.4.1 repo/lending", "W", 1, False),
+ "ECBASSETSW": m("ECB/Eurosystem total assets (weekly, central bank balance sheet)", "W", 5, False, "weekly financial statement published following Tuesday for Friday"),
+ "JPNASSETS": m("Bank of Japan total assets (monthly)", "M", 40, False, "month-end level, label = 1st of month; BoJ publishes early following month"),
+ "BAMLH0A0HYM2": m("ICE BofA US HY OAS", "D", 1, False, "FRED history only from 2023-12 (ICE licence)", licence=ICE),
+ "BAMLC0A0CM": m("ICE BofA US corp OAS", "D", 1, False, licence=ICE), "BAMLC0A4CBBB": m("ICE BofA BBB OAS", "D", 1, False, licence=ICE),
+ "DCOILWTICO": m("WTI spot (EIA)", "D", 7, False, "EIA weekly update lag"), "DCOILBRENTEU": m("Brent spot (EIA)", "D", 7, False), "DHHNGSP": m("Henry Hub gas (EIA)", "D", 7, False),
+ "PALLFNFINDEXQ": m("IMF all commodity price index (quarterly)", "Q", 60, True), "PCOPPUSDM": m("IMF copper", "M", 45, True), "POILBREUSDM": m("IMF Brent monthly", "M", 45, True),
+ "STLFSI4": m("St. Louis Fed financial stress index v4", "W", 6, True, "RE-ESTIMATED weekly over the whole history: NOT point-in-time"),
+ "NFCI": m("Chicago Fed National Financial Conditions Index", "W", 5, True, "whole history revised every release (look-ahead)"), "ANFCI": m("Adjusted NFCI", "W", 5, True),
+ "SOFR": m("SOFR", "D", 1, False, "from 2018-04"), "IUDSOIA": m("SONIA", "D", 1, False),
+ "USEPUINDXD": m("Economic Policy Uncertainty (daily news-based)", "D", 3, True, "news archive re-scraped/re-normalised: revised"), "USEPUINDXM": m("EPU monthly", "M", 5, True),
+ "TEDRATE": m("TED spread (discontinued 2022-01)", "D", 1, False), "MORTGAGE30US": m("30y mortgage rate (Freddie Mac PMMS)", "W", 1, False, licence="Freddie Mac; FRED public"),
+ "USREC": m("NBER recession indicator", "M", 10**4, True, "HINDSIGHT LABEL: NBER dates announced 4-24 months after the fact; NEVER use as a feature; only for post-hoc regime labelling"),
+ "RECPROUSM156N": m("Smoothed recession probabilities", "M", 60, True, "estimated with full-sample; revised"),
+ "CBBTCUSD": m("Coinbase BTC-USD daily", "D", 1, False, "Coinbase exchange daily close (00:00 UTC label); see also spot categories"), "CBETHUSD": m("Coinbase ETH-USD daily", "D", 1, False),
+ "ECBDFR": m("ECB deposit facility rate", "D", 1, False), "ECBMLFR": m("ECB marginal lending rate", "D", 1, False), "ECBMRRFR": m("ECB main refinancing rate", "D", 1, False),
+ "IRSTCI01NOM156N": m("OECD immediate (3m) interest rates, US", "M", 45, True), "IRLTLT01NOM156N": m("OECD long-term rates, US", "M", 45, True),
+ "CP0000EZ19M086NEST": m("Euro area HICP all items", "M", 20, True, "Eurostat flash ~end of month, final ~17th of next"),
+}
+
+YAHOO_META = {k: D(lag_days_conservative=1, revised=False, licence="Yahoo Finance unofficial chart endpoint: ToS restrict redistribution/commercial use; personal research use only; may be withdrawn",
+                   note="OHLCV with 00:00-UTC session-date label; close known at session close (use lag 1d for entry). Not adjusted for splits/dividends except 'adjclose' column. Continuous futures (=F) are Yahoo roll-adjusted series: roll methodology opaque")
+ for k in """SPX NDX IXIC DJI RUT VIX TNX_10y_yield_x10 GOLD_FUT SILVER_FUT WTI_FUT COPPER_FUT DXY EURUSD USDNOK USDJPY FTSE100 N225 DAX STOXX50 OSEAX GLD SPY QQQ TLT HYG UUP GBTC IBIT FBTC ETHE MSTR COIN BITO BTCUSD_yahoo ETHUSD_yahoo MOVE SKEW""".split()}

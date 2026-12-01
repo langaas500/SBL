@@ -58,7 +58,9 @@ man = {
  "publication_lag": "Binance monthly zips appear in the first days of the next month (daily zips next day); a bar is known only at open_time + interval. REST venues: real-time, last forming bar dropped.",
  "look_ahead_risk": "Bars are labelled by OPEN time. Trading on a bar's close must use next bar open. Taker-buy columns belong to the same bar (known only at bar end). USDT is not USD (no depeg adjustment). TEST period (>=2024-01-01) is included in files but must stay unseen.",
  "known_gaps": "See per-file missing_bars/largest_gap_bars. Binance spot had maintenance windows (e.g. 2018-02, 2019-05, 2020-..); gaps are not forward-filled. Non-Binance venues have thin-market gaps in early years.",
- "unreachable": [], "files": files}
+ "unreachable": ["api.binance.com REST (HTTP 451 geo-block; archive on data.binance.vision used instead)", "Bybit REST (CloudFront geo-block)", "Kraken deep hourly history: OHLC endpoint caps at 720 bars; full Trades history / OHLCVT bulk zip not collected (huge / not an API)", "Gemini: only ~1450 recent bars", "Binance 5m not stored (derivable from 1m for BTC/ETH; 1h only for others)", "Binance 1m only for BTCUSDT and ETHUSDT (size)", "Binance archive for 2026-12-01 not yet published at retrieval: Binance series end 2026-11-30 23:00 UTC"],
+ "validation": {"binance_1m_vs_1h": "1m resampled to 1h reproduces 1h close/volume/trades exactly for BTCUSDT 2022-03 (max close diff 0, volume rel diff 2e-16, trades diff 0)", "cross_venue_btc_usd_2022": "hourly close vs Binance BTCUSDT: median abs diff bps bitstamp 4.2, coinbase 3.3, bitfinex 5.0, okx 0.9; 99th pct 24/24/20/4 bps (USDT-USD basis not removed)", "cross_venue_hours_2022": "binance/bitstamp/coinbase/okx 8760 of 8760, bitfinex 8756"},
+ "duplicates_of_other_data": "data/binance_spot_*_1h.parquet (pre-existing, 5 cols) is a subset of binance_<SYM>_1h here; kept untouched.", "files": files}
 (ROOT / "data/manifest").mkdir(exist_ok=True)
 (ROOT / "data/manifest/spot_intraday.json").write_text(json.dumps(man, indent=1))
 print(man["venue_summary"], man["total_files"], man["total_bytes"] / 1e6, "MB")

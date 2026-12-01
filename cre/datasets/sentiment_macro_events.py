@@ -1,0 +1,80 @@
+"""Hand-curated dated event table for crypto research (category `sentiment_macro`).
+
+Provenance honesty: `verified` = "fetched" means the date was parsed from a page fetched in this build (FOMC calendar pages of
+federalreserve.gov); "memory" means the date is from the compiler's background knowledge and was NOT re-fetched (Wikipedia API /
+news sites rate-limited or off the egress allow-list). Treat "memory" rows as needing a second-source check before any research
+use. `date` is the UTC calendar date of the event/announcement; `time_known_utc` is only given when widely documented.
+All event dates are public facts known at the time they occurred (no revision), but the *classification* of which events are
+"major" is hindsight-selected (selection bias): do not tune on this table as if events were pre-specified.
+"""
+from __future__ import annotations
+
+# (date, category, name, assets, description, source_url)
+W = "https://en.wikipedia.org/wiki/"
+EVENTS = [
+    ("2010-07-18", "exchange", "Mt. Gox launches bitcoin exchange (re-purposed from MTGO site)", "BTC", "First large BTC exchange", W + "Mt._Gox"),
+    ("2011-06-19", "hack", "Mt. Gox hack / flash crash", "BTC", "Compromised admin account sold coins; price printed ~$0.01 on Mt. Gox", W + "Mt._Gox"),
+    ("2012-11-28", "halving", "Bitcoin halving #1 (50 -> 25 BTC)", "BTC", "Block 210,000", W + "Bitcoin#Mining"),
+    ("2013-10-02", "regulation", "Silk Road seized by FBI", "BTC", "Ross Ulbricht arrested", W + "Silk_Road_(marketplace)"),
+    ("2013-12-05", "ban", "PBoC bars Chinese financial institutions from handling bitcoin", "BTC", "First China ban wave; BTC fell ~40% in following days", W + "Legal_status_of_cryptocurrencies_in_China"),
+    ("2014-02-07", "collapse", "Mt. Gox halts withdrawals", "BTC", "Start of Mt. Gox collapse", W + "Mt._Gox"),
+    ("2014-02-24", "collapse", "Mt. Gox suspends all trading, website goes offline", "BTC", "", W + "Mt._Gox"),
+    ("2014-02-28", "collapse", "Mt. Gox files for bankruptcy protection (Japan)", "BTC", "~850k BTC missing", W + "Mt._Gox"),
+    ("2015-01-04", "hack", "Bitstamp hot-wallet hack (~19k BTC)", "BTC", "", W + "Bitstamp"),
+    ("2016-06-17", "hack", "The DAO exploit (3.6M ETH)", "ETH", "Led to ETH/ETC hard fork 2016-07-20", W + "The_DAO"),
+    ("2016-07-09", "halving", "Bitcoin halving #2 (25 -> 12.5 BTC)", "BTC", "Block 420,000", W + "Bitcoin#Mining"),
+    ("2016-08-02", "hack", "Bitfinex hack (~120k BTC)", "BTC", "", W + "Bitfinex#2016_security_breach"),
+    ("2017-08-01", "fork", "Bitcoin Cash hard fork", "BTC", "", W + "Bitcoin_Cash"),
+    ("2017-09-04", "ban", "PBoC declares ICOs illegal", "ALL", "", W + "Legal_status_of_cryptocurrencies_in_China"),
+    ("2017-09-14", "ban", "Chinese exchanges (BTCC, Huobi, OKCoin) announce closure of domestic spot trading", "BTC", "Announcements 14-15 Sep 2017", W + "Legal_status_of_cryptocurrencies_in_China"),
+    ("2017-12-10", "derivatives", "CBOE launches bitcoin futures", "BTC", "", W + "Bitcoin_futures"),
+    ("2017-12-17", "derivatives", "CME launches bitcoin futures (trading starts Sunday evening US time)", "BTC", "Date is the Sunday-evening launch; CME 'official' first full day 2017-12-18", W + "Bitcoin_futures"),
+    ("2018-01-16", "collapse", "Bitconnect shuts down lending/exchange", "ALL", "Ponzi collapse", W + "Bitconnect"),
+    ("2018-01-26", "hack", "Coincheck hack (~$530M NEM)", "ALL", "", W + "Coincheck"),
+    ("2018-01-30", "ban", "South Korea bans anonymous (virtual-account) crypto trading", "ALL", "Real-name rule effective", W + "Legal_status_of_cryptocurrencies_in_South_Korea"),
+    ("2018-04-06", "ban", "RBI bars banks from servicing crypto businesses (India)", "ALL", "Overturned by Supreme Court 2020-03-04", W + "Legality_of_cryptocurrency_by_country_or_territory"),
+    ("2019-01-14", "collapse", "QuadrigaCX announces founder's death / missing funds", "BTC", "Exchange death date 2018-12-09, public 2019-01-14", W + "QuadrigaCX"),
+    ("2019-05-07", "hack", "Binance hack (7,000 BTC)", "BTC", "", W + "Binance"),
+    ("2019-06-18", "regulation", "Facebook announces Libra", "ALL", "", W + "Diem_(digital_currency)"),
+    ("2020-03-12", "macro_shock", "COVID 'Black Thursday' crash (BTC -~40% intraday)", "BTC", "", W + "Black_Thursday_(2020)"),
+    ("2020-05-11", "halving", "Bitcoin halving #3 (12.5 -> 6.25 BTC)", "BTC", "Block 630,000", W + "Bitcoin#Mining"),
+    ("2020-10-01", "regulation", "CFTC/DoJ charge BitMEX and founders", "ALL", "", W + "BitMEX"),
+    ("2020-10-21", "adoption", "PayPal announces crypto buy/sell", "BTC", "", W + "PayPal"),
+    ("2021-02-08", "adoption", "Tesla discloses $1.5B BTC purchase", "BTC", "", W + "Tesla,_Inc."),
+    ("2021-02-18", "etf", "First North American spot BTC ETF (Purpose, Canada) starts trading", "BTC", "", W + "Bitcoin_ETF"),
+    ("2021-04-14", "adoption", "Coinbase direct listing on Nasdaq", "ALL", "", W + "Coinbase"),
+    ("2021-05-12", "adoption", "Tesla suspends BTC payments", "BTC", "", W + "Tesla,_Inc."),
+    ("2021-05-19", "ban", "China crackdown wave (State Council statement 05-21); 05-19 crash", "ALL", "Mining/financial-institution ban reiterated", W + "Legal_status_of_cryptocurrencies_in_China"),
+    ("2021-08-05", "upgrade", "Ethereum London hard fork (EIP-1559)", "ETH", "", W + "Ethereum#Upgrades"),
+    ("2021-09-07", "adoption", "El Salvador makes bitcoin legal tender", "BTC", "", W + "Bitcoin_in_El_Salvador"),
+    ("2021-09-24", "ban", "PBoC declares all crypto transactions illegal", "ALL", "", W + "Legal_status_of_cryptocurrencies_in_China"),
+    ("2021-10-19", "etf", "First US BTC-futures ETF (ProShares BITO) starts trading", "BTC", "", W + "ProShares_Bitcoin_Strategy_ETF"),
+    ("2021-11-10", "ath", "BTC all-time high ~$69k (2021 cycle)", "BTC", "", W + "Bitcoin#Price"),
+    ("2022-04-01", "tax", "India 30% crypto tax takes effect", "ALL", "", W + "Legality_of_cryptocurrency_by_country_or_territory"),
+    ("2022-05-09", "collapse", "Terra UST de-pegs; LUNA collapse (to ~0 by 2022-05-12)", "LUNA,UST,BTC", "", W + "Terra_(blockchain)"),
+    ("2022-06-12", "collapse", "Celsius Network freezes withdrawals", "ALL", "Bankruptcy 2022-07-13", W + "Celsius_Network"),
+    ("2022-06-27", "collapse", "Three Arrows Capital liquidated/defaults (court-ordered liquidation 06-27)", "ALL", "", W + "Three_Arrows_Capital"),
+    ("2022-09-15", "upgrade", "Ethereum Merge (PoS)", "ETH", "", W + "Ethereum#Upgrades"),
+    ("2022-11-02", "collapse", "CoinDesk reports Alameda balance-sheet reliance on FTT", "FTT,BTC", "Start of FTX collapse", W + "FTX"),
+    ("2022-11-08", "collapse", "Binance signs non-binding LOI to buy FTX; withdrawn 11-09", "ALL", "", W + "FTX"),
+    ("2022-11-11", "collapse", "FTX / Alameda file Chapter 11", "ALL", "", W + "FTX"),
+    ("2022-11-16", "collapse", "Genesis suspends redemptions (bankrupt 2023-01-19)", "ALL", "", W + "Genesis_Global_Capital"),
+    ("2023-03-10", "macro_shock", "Silicon Valley Bank fails", "ALL", "", W + "Collapse_of_Silicon_Valley_Bank"),
+    ("2023-03-11", "stablecoin", "USDC de-pegs (SVB exposure) - weekend of 03-10..12", "USDC", "", W + "USD_Coin"),
+    ("2023-03-12", "macro_shock", "Signature Bank closed; Fed/FDIC/Treasury backstop announced", "ALL", "", W + "Signature_Bank"),
+    ("2023-06-05", "regulation", "SEC sues Binance", "ALL", "", W + "Binance"),
+    ("2023-06-06", "regulation", "SEC sues Coinbase", "ALL", "", W + "Coinbase"),
+    ("2023-08-29", "etf", "DC Circuit rules for Grayscale vs SEC (GBTC conversion)", "BTC", "", W + "Grayscale_Investments"),
+    ("2023-11-21", "regulation", "Binance/CZ plead guilty, $4.3B settlement; CZ steps down", "ALL", "", W + "Binance"),
+    ("2023-04-12", "upgrade", "Ethereum Shapella (withdrawals enabled)", "ETH", "", W + "Ethereum#Upgrades"),
+    ("2024-01-10", "etf", "SEC approves spot BTC ETFs; trading starts 2024-01-11", "BTC", "TEST split period", W + "Bitcoin_ETF"),
+    ("2024-03-13", "upgrade", "Ethereum Dencun", "ETH", "TEST split period", W + "Ethereum#Upgrades"),
+    ("2024-04-20", "halving", "Bitcoin halving #4 (6.25 -> 3.125 BTC)", "BTC", "Block 840,000; TEST split period", W + "Bitcoin#Mining"),
+    ("2024-05-23", "etf", "SEC approves 19b-4 for spot ETH ETFs (S-1 effective/trading 2024-07-23)", "ETH", "TEST split period", W + "Ethereum#ETFs"),
+    ("2024-11-05", "macro_shock", "US presidential election", "ALL", "TEST split period", W + "2024_United_States_presidential_election"),
+    ("2024-12-05", "ath", "BTC first trades above $100k", "BTC", "TEST split period", W + "Bitcoin#Price"),
+    ("2025-02-21", "hack", "Bybit hack (~$1.5B ETH)", "ETH", "TEST split period", W + "Bybit"),
+    ("2025-03-06", "regulation", "US Executive Order: Strategic Bitcoin Reserve", "BTC", "TEST split period", W + "Strategic_Bitcoin_Reserve"),
+    ("2025-07-18", "regulation", "GENIUS Act (US stablecoin law) signed", "ALL", "TEST split period", W + "GENIUS_Act"),
+    ("2025-10-10", "macro_shock", "Record crypto liquidation cascade (~$19B) after tariff announcement", "ALL", "TEST split period; magnitude from memory", W + "Bitcoin#Price"),
+]

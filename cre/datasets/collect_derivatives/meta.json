@@ -1,0 +1,38 @@
+{
+ "sources": {
+  "binance_vision_um_funding": {"url_pattern": "https://data.binance.vision/data/futures/um/monthly/fundingRate/<SYM>/<SYM>-fundingRate-YYYY-MM.zip (listing via S3 bucket endpoint s3-ap-northeast-1.amazonaws.com/data.binance.vision)", "licence": "Binance public data archive, free; Binance terms of use apply (research/personal use; redistribution not verified)", "point_in_time": "YES (realised funding prints, not revised)", "publication_lag": "monthly files ~1st-3rd of next month, so the latest partial month is missing (no daily fundingRate files exist)", "survivorship": "INCLUDES delisted/contract-ended symbols that the archive still lists (1025 symbols); listing date = first print"},
+  "binance_vision_um_klines_family": {"url_pattern": "https://data.binance.vision/data/futures/um/{monthly,daily}/{premiumIndexKlines,markPriceKlines,indexPriceKlines,klines}/<SYM>/<itv>/...zip", "licence": "as above", "point_in_time": "YES", "publication_lag": "monthly files next month, daily files next day (daily files used to fill the current month)", "survivorship": "30 SELECTED large/liquid symbols chosen ex-post (survivors as of 2026): survivorship bias present in this subset; the funding set is not subject to it"},
+  "binance_vision_um_metrics": {"url_pattern": "https://data.binance.vision/data/futures/um/daily/metrics/<SYM>/<SYM>-metrics-YYYY-MM-DD.zip", "licence": "as above", "point_in_time": "PROBABLY (snapshots as recorded by Binance; but the archive is published ex-post and Binance has been known to backfill; no vintage history available)", "publication_lag": "next UTC day; use >=1 bar lag", "survivorship": "top-24 listed symbols selected ex-post"},
+  "binance_vision_cm_liquidationSnapshot": {"url_pattern": "https://data.binance.vision/data/futures/cm/daily/liquidationSnapshot/<SYM>/<SYM>-liquidationSnapshot-YYYY-MM-DD.zip", "licence": "as above", "point_in_time": "YES (event stream snapshot; Binance snapshot rule: only the latest forced order per symbol per 1000ms is published, so totals UNDERSTATE true liquidations)", "publication_lag": "next day", "survivorship": "all listed COIN-M symbols incl. dated"},
+  "binance_vision_options": {"url_pattern": "https://data.binance.vision/data/option/daily/{BVOLIndex,EOHSummary}/...", "licence": "as above", "point_in_time": "YES", "publication_lag": "next day", "survivorship": "n/a"},
+  "deribit": {"url_pattern": "https://www.deribit.com/api/v2/public/{get_funding_rate_history,get_volatility_index_data,get_tradingview_chart_data}", "licence": "Deribit public API; ToS apply, no key, research use", "point_in_time": "funding prints YES; DVOL is a recomputed index (assumed stable); expired futures candles are final", "publication_lag": "none beyond bar close", "survivorship": "expired dated futures enumerated by generated Friday expiry names (weekly/monthly/quarterly); non-existing names skipped; list may miss non-Friday expiries"},
+  "hyperliquid": {"url_pattern": "POST https://api.hyperliquid.xyz/info {type: fundingHistory, coin, startTime}", "licence": "public info endpoint, no key", "point_in_time": "YES", "survivorship": "CURRENT universe only (delisted coins missing)"},
+  "okx": {"url_pattern": "https://www.okx.com/api/v5/public/funding-rate-history ; /api/v5/rubik/stat/...", "licence": "OKX public API", "point_in_time": "YES for funding; rubik stats unknown vintage", "note": "API serves only ~3 months of funding history and ~180 days of rubik daily stats"},
+  "kraken_futures": {"url_pattern": "https://futures.kraken.com/derivatives/api/v3/historical-funding-rates?symbol=PF_XBTUSD", "licence": "Kraken public API", "point_in_time": "YES", "note": "only ~1 year served"},
+  "gate": {"url_pattern": "https://api.gateio.ws/api/v4/futures/usdt/funding_rate?contract=BTC_USDT", "licence": "Gate public API", "note": "180-day limit enforced by API"},
+  "bitget": {"url_pattern": "https://api.bitget.com/api/v2/mix/market/history-fund-rate", "licence": "Bitget public API", "note": "pagination ends after ~270 rows (~90 days)"},
+  "dydx": {"url_pattern": "https://indexer.dydx.trade/v4/historicalFunding/<TICKER>", "licence": "dYdX v4 public indexer", "point_in_time": "YES; hourly, since v4 launch 2023-10"},
+  "bitfinex": {"url_pattern": "https://api-pub.bitfinex.com/v2/status/deriv/<sym>/hist", "licence": "Bitfinex public API", "note": "status snapshots every ~minute; capped at 500k most recent rows per symbol; includes current_funding, mark, open interest"},
+  "bybit_public_archive": {"url_pattern": "https://public.bybit.com/premium_index/<SYM>/<SYM>YYYY-MM-DD_premium_index.csv.gz", "licence": "Bybit public data", "note": "only inverse BTCUSD/ETHUSD etc and only up to 2020-03; no USDT premium index; no funding history in archive; api.bybit.com is 403 from this sandbox"}
+ },
+ "unreachable": [
+  "Binance fapi/dapi REST (HTTP 451 geo-block): live funding/OI/long-short history beyond the archive; Binance /futures/data/* REST statistics",
+  "Bybit REST api.bybit.com (HTTP 403 CloudFront country block): funding history, OI, long/short ratio",
+  "BitMEX api (HTTP 403) and public.bitmex.com S3 (AccessDenied): funding and trade history",
+  "CoinEx (HTTP 503)",
+  "CME Group site (connection failure from sandbox) and CFTC COT files (Cloudflare 403): no CME basis / COT obtained; there is no free official bulk CME basis dataset anyway",
+  "Coinglass / Coinalyze / Glassnode / Laevitas aggregated liquidations, OI, options (need API keys; not used)",
+  "Binance USD-M liquidationSnapshot: archive directory exists but is EMPTY (confirmed by S3 listing); only COIN-M snapshots 2023-06..2024-10 exist",
+  "Deribit historical option trades (history.deribit.com) reachable but huge and not collected within budget; no free option-chain IV history before 2023-05 found"
+ ],
+ "known_gaps_and_caveats": [
+  "Binance um funding: the current (incomplete) month is not in the archive; funding interval changed per symbol over time (see funding_interval_hours column)",
+  "Metrics (OI/long-short/taker): Binance archive starts 2020-09 (BTC) / 2021-12 (most others); the 5m series has missing days; 'create_time' stamps as printed",
+  "Binance BVOL index archive covers 2023-06-20..2026-11-30 (per-second ticks reduced to 1-minute last; raw zips (~520MB) not retained, sha256 index in data/raw/derivatives/binance_bvol_raw_index_*.csv.gz), option EOHSummary only 2023-05..2023-10",
+  "Liquidation snapshots are throttled (1 event/symbol/second) so volumes are lower bounds",
+  "Premium/mark/index klines contain zero volume fields (index-type series)",
+  "Metrics archive has zero-OI glitch rows (BTC: ~480 of 656k) and NaN ratios (~35% of rows have a NaN in some ratio column early on); clean before use, do not forward-fill blindly",
+  "Cross-venue funding rates have different intervals and conventions (Deribit interest_8h is relative to 8h; Hyperliquid and dYdX are hourly rates; Kraken relativeFundingRate hourly)",
+  "TEST split (2024-01-01+) data is downloaded but has not been analysed"
+ ]
+}
